@@ -1,0 +1,174 @@
+# Intern Match
+
+Intern Match is a small Flask app that matches a student's resume to open computer science internships. You upload a resume PDF. The app parses it in memory and shows a review page. On that page you can correct the skills, graduation date, experience and projects it found, and add a location preference and your US work authorization. It then removes internships that clearly conflict with your details and scores the rest from 0 to 100. You see the top 20, highest first, each with where it was found and an apply link. The scores are deliberately brutally honest. They use fixed anchors and are never rescaled for each search, so a weak match scores low even when it is the best one available. The internships come only from the public Greenhouse, Lever and Ashby job board APIs.
+
+## Setup
+
+Requirements: Python 3.12 or newer (developed on 3.14). The scripts find `config.toml`, `skills.toml` and the database relative to their own folder, so they work from any directory; the commands below assume you are in the project root.
+
+Windows (PowerShell):
+
+```powershell
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+python ingest.py
+python app.py
+```
+
+macOS / Linux:
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+python ingest.py
+python app.py
+```
+
+Then open http://127.0.0.1:5000.
+
+- `python ingest.py` fetches postings for the companies listed in `config.toml` and writes them to `data/jobs.db`. Run it again whenever you want fresh data. It prints one line per company board.
+- The first search (or the first `label.py` run) downloads the `all-MiniLM-L6-v2` sentence-transformers model, about 90 MB. Later runs use the local copy. The first search also embeds every job once. Those vectors are cached in the database, so later searches are quick.
+
+## Evaluation tools and tests
+
+```bash
+# Hand-label how relevant jobs are to one resume (0-3), appending to labels.csv
+python label.py path/to/resume.pdf            # options: --per-method 10  --labels labels.csv
+
+# Report NDCG@10 for keyword-only, embeddings-only and combined ranking
+python evaluate.py path/to/resumes_folder     # option:  --labels labels.csv
+
+# Run the test suite
+pytest
+```
+
+- `label.py` shows one job at a time: title, company, location and the first 600 characters of the description. Type `0`-`3`, `s` to skip or `q` to quit. Each answer is written to `labels.csv` straight away, so quitting loses nothing, and pairs you have already labelled are skipped next time. Only the resume's file name (without `.pdf`) is stored, never its text.
+- `evaluate.py` looks for resumes in the folder whose file names match the names in `labels.csv`. Keep real resumes outside the repository.
+- The tests use only synthetic data. Test PDFs are generated with PyMuPDF in a temporary folder, and the sentence-transformers model is swapped for a tiny fake encoder, so `pytest` needs no network access and no model download.
+
+## Architecture
+
+```
+  config.toml (company list)
+          |
+          v
+  Greenhouse / Lever / Ashby public APIs
+          |   sources/*.py: fetch + normalize
+          v
+  ingest.py: keep CS internships, dedupe across boards, mark closed jobs
+          |
+          v
+  SQLite data/jobs.db  -- jobs table, embeddings table (vector cache)
+          |
+          v
+  matching.py
+    score_jobs:   BM25 ratio ---------\     (every open job, so scores
+                  embedding cosine ----+--> weighted sum (config) -> 0-100
+                  (cached vectors)     |     never depend on the filters)
+                  skill overlap ------/
+          |
+          v
+    filter_jobs:  work authorization | graduation year | location
+          |       (clear conflict -> drop, unknown -> keep + label)
+          v
+    sort -> group same posting in many cities -> top 20
+          |
+          v
+  app.py (Flask + Jinja)
+    GET /  -> POST /review -> POST /results
+
+  Resume PDF --> resume_parser.py (in memory only) --> review form
+             (text carried to /results in a hidden form field, never saved)
+```
+
+| File | Responsibility |
+|---|---|
+| `config.toml` | Database path, company board slugs per job board, display names for Lever/Ashby slugs, ranking weights, calibration anchors |
+| `skills.toml` | Skills list: canonical name to synonyms, plus case-sensitive short names (Go, R, C) |
+| `db.py` | Creates the `jobs` and `embeddings` tables; `open_jobs()` |
+| `sources/__init__.py` | Shared HTTP GET (stdlib `urllib`) and HTML-to-text |
+| `sources/greenhouse.py`, `lever.py`, `ashby.py` | Fetch one company's board and normalize each posting into the same dict |
+| `ingest.py` | CS-internship title filter, company display names, cross-board dedupe, upsert, marking closed jobs |
+| `resume_parser.py` | PDF text (PyMuPDF), skills, sections, graduation date |
+| `matching.py` | The three scoring signals, embedding cache, combining, filters, ranking |
+| `app.py` | Flask routes, upload checks, review form handling |
+| `templates/`, `static/style.css` | Three pages (upload, review, results) and plain CSS |
+| `label.py` | Command-line hand-labelling with pooled candidates |
+| `evaluate.py` | NDCG@10 per ranking method over hand labels |
+| `tests/` | pytest suite for ingestion, parsing, matching, the web app and evaluation |
+
+## How scoring works
+
+Every open job gets three signals, and each signal is mapped to a value from 0 to 1. The filters are applied after scoring (see the design decisions below).
+
+1. **Keyword (BM25).** `rank-bm25` (BM25Okapi) is built over the texts (title plus description) of all open jobs. The resume query is its unique tokens: the edited skills, experience and projects, then the full resume text. A raw BM25 score depends on the query and the posting's length, so it can't be compared between jobs. Instead, each job's score for the resume is divided by that job's score for its own unique words, which is the best any query could do. That ratio is then divided by the anchor `bm25_full` and clamped to [0, 1].
+2. **Meaning (embeddings).** The resume and each job are embedded with `all-MiniLM-L6-v2` as normalised vectors, and the cosine similarity is mapped linearly so that `cosine_low` gives 0 and `cosine_high` gives 1, clamped.
+3. **Skills.** This is the share of the job's skills that the resume has. A job's skills are the entries from `skills.toml` found in its text. The resume's skills are the ones shown on the review page, after any corrections.
+
+The final score is `round(100 * (0.3 * bm25 + 0.4 * embedding + 0.3 * skills))`. The weights come from `[ranking]` in `config.toml`.
+
+**When a job names no known skills**, its skill share would be 0/0. Instead of counting that as zero, the skills signal is dropped for that job, and the score uses only the other two signals, with their weights scaled up to sum to 1: `(0.3 * bm25 + 0.4 * embedding) / 0.7`.
+
+**Calibration anchors** (`[calibration]` in `config.toml`):
+
+| Anchor | Value | Meaning |
+|---|---|---|
+| `bm25_full` | 0.15 | BM25 ratio counted as a perfect keyword match |
+| `cosine_low` | 0.20 | Cosine at or below this counts as no match |
+| `cosine_high` | 0.70 | Cosine at or above this counts as a perfect match |
+
+These values are judgment calls. They were chosen once by scoring the 118 open internships in the December 2026 snapshot of the database with three made-up calibration resumes: a strong software engineering student, a help-desk student with basic Python, and a pastry chef. None of the three was saved. The reasoning, as recorded in `config.toml`:
+
+- Postings are long and full of company boilerplate, so the BM25 ratio is always small. The strong resume peaked at 0.10 (median 0.044) and the chef reached 0.028. Setting 0.15 leaves headroom, so even the best keyword match observed scores about 0.7 on this signal.
+- MiniLM gives unrelated text a cosine of about 0.15-0.20 (the chef had a median of 0.15 and a 90th percentile of 0.20), so 0.20 means "no match". The strong resume peaked at 0.57, and setting the top anchor at 0.70 keeps near-perfect matches rare.
+
+**Why there is no per-search rescaling.** A common approach is to min-max normalise scores within each search, so that the best result always scores close to 100. That would show a pastry chef a "95/100" software internship. Fixed anchors make a score mean the same thing for every resume, so a weak resume gets low numbers. The trade-off is that the anchors are tuned to this data set and these postings and may need revisiting as the job pool changes.
+
+On the results page, scores of 70 and above are shown in one colour, 40-69 in another and below 40 in a third.
+
+## Design decisions and trade-offs
+
+- **Rule-based parsing plus an editable review page.** The parser uses regexes and a skills list rather than a model, so every extracted field can be explained. Rules will sometimes miss or misread things, so the review page lets the student fix the skills, graduation date, experience and projects before ranking. The corrected values are the ones used for ranking.
+- **Skill matching with explicit lookarounds.** `\b` word boundaries don't work for names like `C++`, `C#`, `.NET` or `Node.js`. The skill regexes use `(?<![\w+#.])` before and `(?![\w+#])` after instead. As a result `java` does not match inside `javascript`, `js` does not match inside `Node.js` and `C` does not match inside `C++`. Synonyms map to one canonical name (for example `golang` maps to `go` and `k8s` maps to `kubernetes`).
+- **Go, R and C only count inside a list.** These names are also ordinary words or letters ("Go to market", "R&D", "R. Smith", "Grade C"). They only count when written in exactly that case and placed like a list item, for example after a comma, colon, slash, bullet or the start of a line, and before a separator or the end of a line. Unambiguous synonyms such as `golang` still match anywhere. The cost is that a sentence like "built a service in Go" is missed. The student can add the skill on the review page.
+- **Score first, filter second.** BM25 works out how rare each word is from the set of jobs it is given, so scoring only the jobs that passed the filters would make a job's score change with the location or work-authorization settings. `matching.rank` therefore scores every open job and then drops the ones the filters exclude. `label.py`, `evaluate.py` and the `bm25_full` calibration also score all open jobs, so they all see the same word statistics as the app.
+- **Filters only exclude on clear evidence.** A job is dropped only when it clearly conflicts with the student's details. When a job doesn't say, it stays and gets a grey label on the results page, such as "grad date not stated", "location unclear", "work authorization not stated", "may not sponsor visas" or "security clearance may be required". Wrongly dropping a good internship costs more than showing one with a caveat.
+- **Work authorization rules.**
+  - *US citizen:* never excluded.
+  - *Permanent resident:* excluded only by "US citizen required" wording or a required US security clearance. Clearances need citizenship. Sponsorship wording is ignored, because green-card holders don't need sponsorship.
+  - *Needs sponsorship:* also excluded by clear "no sponsorship" wording ("unable to sponsor", "will not sponsor", ...) and by "US person required". Export-control law counts both citizens and permanent residents as US persons, so this wording excludes only students who need sponsorship.
+  - *Other / prefer not to say:* never excluded. The matching requirement is shown as a label instead.
+  - A clearance mention excludes only when the text right after it says it is required, and nothing says it is optional. Hedged wording ("may not be able to ... sponsor") is labelled, not excluded. The word "citizenship" on its own is ignored, because it appears in every equal-opportunity statement.
+- **Graduation is compared by year, leniently.** The job's accepted graduation years come from phrases such as "Grad Year: Spring 2028" or "graduating between December 2027 and June 2028". Any year in between also counts, and "or later" or "by June 2028" leave one end open. The student's month is collected but not compared, so a December 2027 graduate is not excluded from a "graduating Spring 2027" role over the month alone. If the student's graduation year is unknown, nothing is excluded.
+- **Location is a plain substring match.** "New York" matches "New York, NY (HQ)", but "NYC" does not match "New York", and the review page says so. A remote job is kept when "Remote is fine" is ticked. Jobs with an empty or vague location (for example "In-Office" or "Hybrid") are kept and labelled "location unclear". An alias table would catch more cases, but it would be another thing to maintain and explain.
+- **Closed jobs are marked, not deleted.** Each ingest run marks a company's jobs that are no longer listed as `is_open = 0`, which keeps their history (`first_seen`, `last_seen`) and keeps any hand labels pointing at real rows. If a fetch fails (network error, changed API), that company is skipped and none of its jobs are closed. A temporary outage should not look like every posting disappearing.
+- **Deduplication at two levels.** At ingest time, the same company, title and location (after lower-casing and stripping punctuation) counts as one job, even when it is posted on two boards. At display time, results with the same company and title, such as one internship posted separately for several cities, are collapsed into one row that lists all the locations and keeps the best score.
+- **Embedding cache keyed by a text hash.** Embedding about a hundred long postings on every search would be slow. Each job's vector is stored in the `embeddings` table with the SHA-256 of the exact text that was embedded. A vector is recomputed only when that text changes, for example when a posting is edited.
+- **The model reads only the first 256 word pieces.** `all-MiniLM-L6-v2` truncates its input, so a job's embedding mostly reflects its title and opening paragraphs. This is one reason BM25 and skill overlap, which read the whole posting, are kept alongside it.
+- **Resumes are never stored.** The upload is read into memory, parsed with PyMuPDF from a byte stream, and never written to disk or the database. The extracted text goes from the review page to the results page in a hidden form field, so the server holds nothing between requests. Uploads are limited to 5 MB through Flask's `MAX_CONTENT_LENGTH`, with a friendly 413 page. A file must have a `.pdf` name and start with the `%PDF` bytes. Damaged or text-less (scanned) PDFs get a clear error message.
+- **The standard library where possible.** HTTP uses `urllib.request` and config uses `tomllib`, so the dependencies stay at the required stack: Flask, PyMuPDF, rank-bm25, sentence-transformers (with PyTorch) and pytest. No `requests`, pandas, vector database or frontend framework.
+- **Pooling and labelled-only NDCG for evaluation.** See below.
+
+## Evaluation
+
+**Labelling workflow.** `label.py` scores every open job for a resume with all three methods, without filters, because evaluation measures ranking, not filtering. It takes the top 10 from each method (keyword-only, embeddings-only and combined), merges them and shuffles them. This is *pooling*. If only the combined method's top 10 were labelled, the labels would favour that method. Pooling gives each method's picks a fair chance, and shuffling hides which method found a job. Labels use a 0-3 scale: 0 not relevant, 1 somewhat, 2 good, 3 great.
+
+**NDCG@10.** For one resume, each method's ranking of the labelled jobs is read from the top. A job with label `rel` is worth `2^rel - 1`, divided by `log2(rank + 1)` so the top positions count most. The sum is the DCG. Dividing it by the DCG of the best possible order of the same labels gives NDCG, where 1.0 is a perfect order. `evaluate.py` computes this over the labelled jobs only. Unlabelled jobs are not assumed to be irrelevant. It reports the mean for each method, with the number of resumes and labels used. A resume is skipped, with the reason printed, if it has fewer than 10 usable labels or if every label is 0 (NDCG is undefined then). Labelled jobs that are no longer in the database are ignored and reported.
+
+**Results.** No evaluation results are included yet, because no resume-job pairs have been hand-labelled. Run `python label.py` on a few resumes, then `python evaluate.py`, to produce real numbers.
+
+## Limitations and future work
+
+- The calibration anchors and weights are judgment calls based on three made-up resumes, not values fitted to labelled data. Once labels exist, they could be tuned against NDCG.
+- Parsing is rule-based and tuned to common US resume layouts. Unusual headings, multi-column PDFs or scanned resumes will parse poorly, and the review page is the fallback.
+- Requirement detection (sponsorship, clearance, graduation years) uses regex over English phrasing and will miss unusual wording. Missed requirements show up as "not stated" labels rather than exclusions.
+- Location matching has no aliases ("NYC", "SF", "Bay Area").
+- The company list is hand-picked in `config.toml`. Lever and Ashby return no company name, so their companies are shown as the capitalised board slug ("zoox" becomes "Zoox") unless `[company_names]` in `config.toml` gives a display name (for example `openai = "OpenAI"`). A new slug that capitalises badly needs an entry there.
+- The CS-internship filter is based on job titles only.
+- There is no scheduled ingestion. Run `ingest.py` manually to refresh the data.
+
+## Data sources
+
+Job data comes only from the public, unauthenticated job board APIs of Greenhouse (`boards-api.greenhouse.io/v1/boards/{company}/jobs`), Lever (`api.lever.co/v0/postings/{company}`) and Ashby (`api.ashbyhq.com/posting-api/job-board/{company}`), for the companies listed in `config.toml`. No site is scraped, and no LinkedIn, Indeed or other aggregator data is used.
