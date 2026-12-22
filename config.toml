@@ -1,0 +1,23 @@
+# Intern Match configuration.
+
+[database]
+path = "data/jobs.db"
+
+# Company board slugs per job board. Each one was checked against the live API.
+#   Greenhouse: https://boards-api.greenhouse.io/v1/boards/{slug}/jobs
+#   Lever:      https://api.lever.co/v0/postings/{slug}
+#   Ashby:      https://api.ashbyhq.com/posting-api/job-board/{slug}
+[companies]
+greenhouse = [
+    "stripe", "airbnb", "databricks", "robinhood", "figma", "discord",
+    "cloudflare", "datadog", "coinbase", "pinterest", "roblox", "instacart",
+    "lyft", "dropbox", "asana", "twitch",
+]
+lever = ["palantir", "spotify", "zoox"]
+ashby = ["ramp", "notion", "openai", "linear", "vanta", "replit"]
+
+# How much each signal counts in the final score. Must add up to 1.0.
+[ranking]
+bm25 = 0.3
+embedding = 0.4
+skills = 0.3

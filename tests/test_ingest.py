@@ -1,0 +1,96 @@
+"""Ingestion tests. They use small hand-written API payloads (shaped like the real
+responses checked in December 2026) so no network access is needed."""
+
+import ingest
+import db
+from sources import ashby, greenhouse, html_to_text, lever
+
+GREENHOUSE_JOB = {
+    "id": 111, "title": "Software Engineering Intern (Summer 2027)",
+    "absolute_url": "https://example.com/jobs/111", "location": {"name": "Remote - US"},
+    "content": "&lt;p&gt;Build things in &lt;b&gt;Python&lt;/b&gt;&lt;/p&gt;",
+    "first_published": "2026-11-01T10:00:00-05:00", "company_name": "Acme",
+}
+LEVER_JOB = {
+    "id": "abc", "text": "Data Engineer", "hostedUrl": "https://jobs.lever.co/acme/abc",
+    "applyUrl": "https://jobs.lever.co/acme/abc/apply", "createdAt": 1786469891368,
+    "categories": {"commitment": "Internship", "allLocations": ["New York, NY"]},
+    "workplaceType": "onsite", "descriptionPlain": "About the role",
+    "lists": [{"text": "Requirements", "content": "<li>SQL</li>"}],
+}
+ASHBY_JOB = {
+    "id": "xyz", "title": "Applied Scientist Intern", "location": "New York, NY",
+    "secondaryLocations": [{"location": "Remote (US)"}], "employmentType": "Intern",
+    "isRemote": False, "workplaceType": "Hybrid", "isListed": True,
+    "publishedAt": "2026-12-19T06:47:34.720+00:00",
+    "jobUrl": "https://jobs.ashbyhq.com/acme/xyz",
+    "applyUrl": "https://jobs.ashbyhq.com/acme/xyz/application", "descriptionPlain": "Do research",
+}
+
+
+def test_html_to_text_handles_escaped_html():
+    assert html_to_text(GREENHOUSE_JOB["content"]) == "Build things in Python"
+
+
+def test_greenhouse_normalize():
+    job = greenhouse.normalize(GREENHOUSE_JOB, "acme")
+    assert job["company"] == "Acme"
+    assert job["remote"] is True
+    assert job["description"] == "Build things in Python"
+
+
+def test_lever_normalize_uses_commitment_and_lists():
+    job = lever.normalize(LEVER_JOB, "acme")
+    assert job["is_intern_hint"] is True
+    assert "SQL" in job["description"]
+    assert job["apply_url"].endswith("/apply")
+    assert job["posted_at"].startswith("2026")
+
+
+def test_ashby_normalize_joins_locations():
+    job = ashby.normalize(ASHBY_JOB, "acme")
+    assert job["location"] == "New York, NY; Remote (US)"
+    assert job["is_intern_hint"] is True
+
+
+def make_job(title, hint=False, **extra):
+    job = {"source": "greenhouse", "company": "Acme", "external_id": title, "title": title,
+           "location": "NYC", "remote": False, "description": "", "apply_url": "u",
+           "posted_at": None, "is_intern_hint": hint}
+    job.update(extra)
+    return job
+
+
+def test_cs_internship_filter():
+    assert ingest.is_cs_internship(make_job("Software Engineer Intern"))
+    assert ingest.is_cs_internship(make_job("Data Engineer", hint=True))  # board says intern
+    assert not ingest.is_cs_internship(make_job("Backend Engineer, Internationalisation"))
+    assert not ingest.is_cs_internship(make_job("Finance Intern"))
+    assert not ingest.is_cs_internship(make_job("High School Internship, Software Engineering"))
+    assert not ingest.is_cs_internship(make_job("Hardware Engineer Intern"))
+
+
+def test_save_dedupes_and_marks_closed(tmp_path):
+    conn = db.connect(tmp_path / "jobs.db")
+    a = make_job("SWE Intern", external_id="1")
+    duplicate = make_job("SWE Intern", external_id="2")  # same company/title/location
+    saved = ingest.save_jobs(conn, "acme", [a, duplicate], now="t1")
+    assert saved == ["greenhouse:acme:1"]
+
+    # Next run: the job is gone from the board, so it gets marked closed.
+    assert ingest.mark_closed(conn, "greenhouse", "acme", still_open_ids=[]) == 1
+    assert db.open_jobs(conn) == []
+
+
+def test_failed_fetch_does_not_close_jobs(tmp_path, monkeypatch):
+    conn = db.connect(tmp_path / "jobs.db")
+    ingest.save_jobs(conn, "acme", [make_job("SWE Intern")], now="t1")
+
+    def broken_fetch(company):
+        raise OSError("network down")
+
+    try:
+        ingest.ingest_company(conn, "greenhouse", "acme", broken_fetch, now="t2")
+    except OSError:
+        pass
+    assert len(db.open_jobs(conn)) == 1
