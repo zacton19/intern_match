@@ -1,27 +1,32 @@
 """Score jobs 0-100 for a resume and drop the ones that clearly don't fit the student.
 
-Two parts:
+Three parts:
 1. filter_jobs drops jobs with a CLEAR conflict (work authorization, graduation year,
-   location). If a job doesn't say, it stays and gets a label like "grad date not stated".
+   location, degree level). If a job doesn't say, it stays and gets a label like
+   "grad date not stated".
 2. score_jobs combines three signals into one honest score:
      bm25      - keyword overlap (rank-bm25)
      embedding - meaning overlap (sentence-transformers all-MiniLM-L6-v2)
      skills    - share of the job's listed skills that the resume has
    Each signal is mapped to 0-1 with FIXED anchors from config.toml [calibration], never
    rescaled per search, so a weak resume really does get low scores.
+3. accessibility turns posting signals (degree, grad year, required skills, posting age,
+   openings) into a 0-1 factor; interview_index = match score * accessibility. It is an
+   estimate from posting signals, not a probability.
 rank() runs score_jobs over ALL open jobs first and filters afterwards, so a job's score
 never depends on the filter settings.
 """
 
 import hashlib
 import re
+from datetime import datetime, timezone
 
 import numpy as np
 from rank_bm25 import BM25Okapi
 
 from db import open_jobs
 
-from resume_parser import extract_skills
+from resume_parser import DEGREE_ORDER, degrees_mentioned, extract_skills
 
 # --- Filtering --------------------------------------------------------------
 
@@ -164,6 +169,62 @@ def check_location(job, places, remote_ok):
     return "exclude", None
 
 
+# A phrase that states who may apply, e.g. "Currently pursuing a Master's or Ph.D.",
+# "Currently enrolled in a PhD program", "Working towards a M.S. or Ph.D.", "Possess or are
+# pursuing a PhD", "through pursuit of a Bachelor's or Master's degree", "You will graduate
+# in fall 2027 or spring 2028 with a Master's or PhD degree". The 60 characters after it
+# (same line) are where we look for degree names; no "." stop, because "M.S." has dots.
+DEGREE_REQUIREMENT_RE = re.compile(
+    r"\b(?:pursuing|pursuit of|enrolled in|working towards?|graduate[^.\n]{0,40}? with)"
+    r"([^\n]{0,60})", re.I)
+# A higher degree that is wanted but not required: "PhD preferred", "Master's or PhD
+# preferred", "Graduate degrees are preferred, but not a must".
+DEGREE_PREFERRED_RE = re.compile(
+    r"\b(ph\.?\s?d|master['’]?s|graduate degrees?)\b[^.\n]{0,30}?\b(?:preferred|a plus)\b", re.I)
+
+
+def job_degree_level(job):
+    """(level, "clear" | "preferred") for a job aimed above a bachelor's, or None.
+
+    "clear": the title names the degree ("PhD Intern", "Master's Machine Learning Engineer,
+    Intern"), or a requirement phrase lists only higher degrees ("Currently pursuing a
+    PhD"). The level is the LOWEST degree the posting accepts anywhere, so "PhD Software
+    Engineer Intern" whose text says "working towards a M.S. or Ph.D." is a master's job,
+    and any requirement that lists a bachelor's means the job is open to undergraduates.
+    "preferred": no clear requirement, but a higher degree is preferred.
+    None: open to bachelor's students, or the posting doesn't say.
+    """
+    accepted = degrees_mentioned(job["title"])
+    for match in DEGREE_REQUIREMENT_RE.finditer(job["description"] or ""):
+        accepted += degrees_mentioned(match.group(1))
+    if accepted:
+        lowest = min(accepted, key=DEGREE_ORDER.index)
+        return None if lowest == "bachelors" else (lowest, "clear")
+
+    preferred = []
+    for match in DEGREE_PREFERRED_RE.finditer(job_text(job)):
+        preferred += degrees_mentioned(match.group(1))  # "graduate degree" counts as master's
+    if preferred:
+        return min(preferred, key=DEGREE_ORDER.index), "preferred"
+    return None
+
+
+def check_degree(job, degree):
+    """Exclude a job that clearly requires a higher degree than the student's.
+
+    degree is "bachelors", "masters", "phd" or None (unknown). A "preferred" higher degree
+    never excludes; it lowers the interview chance instead (see accessibility).
+    """
+    target = job_degree_level(job)
+    if target is None or target[1] == "preferred":
+        return "keep", None
+    if degree is None:
+        return "keep", "degree level not checked"
+    if DEGREE_ORDER.index(target[0]) > DEGREE_ORDER.index(degree):
+        return "exclude", None
+    return "keep", None
+
+
 def filter_jobs(jobs, resume, prefs):
     """List of (job, labels) for jobs without a clear conflict."""
     kept = []
@@ -172,6 +233,7 @@ def filter_jobs(jobs, resume, prefs):
             check_work_auth(job, prefs.get("work_auth", "other")),
             check_graduation(job, resume.get("grad_year")),
             check_location(job, prefs.get("locations", []), prefs.get("remote_ok", True)),
+            check_degree(job, resume.get("degree")),
         ]
         if all(decision == "keep" for decision, _ in checks):
             kept.append((job, [label for _, label in checks if label]))
@@ -336,24 +398,135 @@ def group_duplicates(results):
         key = (job["company"], job["title"])
         if key not in groups:
             groups[key] = {**result, "locations": []}
-        location = job["location"]
-        if location and location not in groups[key]["locations"]:
-            groups[key]["locations"].append(location)
+        # One row can already list several places ("SF; NYC" from Lever/Ashby).
+        for location in (job["location"] or "").split("; "):
+            if location and location not in groups[key]["locations"]:
+                groups[key]["locations"].append(location)
     for result in groups.values():
+        result["openings"] = len(result["locations"])  # used by the interview chance index
         result["locations"] = "; ".join(result["locations"])
     return list(groups.values())
 
 
-def rank(resume, prefs, conn, config, skills, top_n=20, method="combined"):
+# --- Interview chance index -------------------------------------------------
+# interview_index = round(match score * accessibility). Accessibility (0-1) asks "if this
+# job fits you, is anything in the posting likely to stop you getting an interview?",
+# using only the posting and the resume. It is an estimate, not a probability: we have no
+# interview outcomes to fit it to, so the weights in config.toml [interview] are judgment calls.
+
+# A short heading line that starts the nice-to-have part of a posting ("Preferred
+# qualifications", "Bonus Points", "NICE TO HAVES:"), or a line that opens with such a label
+# ("Bonus points: Experience in ..."). Inline wording like "Python preferred" doesn't count,
+# and "preferred" must start the line, so a bullet like "- Python experience preferred"
+# is a requirement, not a heading.
+PREFERRED_HEADING_RE = re.compile(
+    r"^\W*(?:preferred|(?:\w+ ){0,2}(?:nice[- ]to[- ]haves?|bonus|pluses))\b[^\n]{0,30}$"
+    r"|^\W*(?:preferred|nice[- ]to[- ]haves?|bonus)\b[\w ]{0,20}:", re.I | re.M)
+
+
+def required_text(job):
+    """Title + the description up to the first "preferred / nice to have" heading.
+    With no such heading we can't tell what is optional, so everything counts as required."""
+    text = job_text(job)
+    match = PREFERRED_HEADING_RE.search(text)
+    return text[:match.start()] if match else text
+
+
+def degree_signal(job, degree, config):
+    """1.0, or the penalty when the job prefers a higher degree than the student's.
+    (A clear higher requirement was already filtered out; an unknown degree isn't penalised.)"""
+    target = job_degree_level(job)
+    if (target and target[1] == "preferred" and degree
+            and DEGREE_ORDER.index(target[0]) > DEGREE_ORDER.index(degree)):
+        return config["degree_preferred_penalty"]
+    return 1.0
+
+
+def grad_fit_signal(job, grad_year, config):
+    """1.0 when the job names graduation years and the student's is one of them."""
+    years = grad_year_range(job)
+    if years is None or grad_year is None:
+        return config["grad_unstated"]
+    low, high = years
+    return 1.0 if low <= grad_year <= high else 0.0
+
+
+def required_skills_signal(job, resume_skills, skills):
+    """(share of the job's REQUIRED skills the resume has, missing required skill names).
+    1.0 if the required part names no skills we know."""
+    required = extract_skills(required_text(job), skills)
+    have = {s.lower() for s in resume_skills}
+    missing = [s for s in required if s not in have]
+    return (1 - len(missing) / len(required) if required else 1.0), missing
+
+
+def freshness_signal(posted_at, config, now):
+    """1.0 for a new posting, falling linearly to stale_floor as it ages."""
+    try:
+        posted = datetime.fromisoformat(posted_at)
+    except (TypeError, ValueError):  # missing or unreadable date
+        return config["freshness_unknown"]
+    if posted.tzinfo is None:
+        posted = posted.replace(tzinfo=timezone.utc)
+    age_days = (now - posted).total_seconds() / 86400
+    fresh, stale, floor = config["fresh_days"], config["stale_days"], config["stale_floor"]
+    if age_days <= fresh:
+        return 1.0
+    if age_days >= stale:
+        return floor
+    return 1.0 - (1.0 - floor) * (age_days - fresh) / (stale - fresh)
+
+
+def openings_signal(openings, config):
+    """openings_single for one location, 1.0 at openings_full or more, linear between."""
+    low, full = config["openings_single"], config["openings_full"]
+    if openings >= full:
+        return 1.0
+    return low + (1.0 - low) * (max(openings, 1) - 1) / (full - 1)
+
+
+def accessibility(result, resume, config, skills, now=None):
+    """(accessibility 0-1, missing required skills) for one ranked result.
+
+    A weighted average of the five signals above, weights from config.toml [interview].
+    `now` can be passed in so tests don't depend on today's date.
+    """
+    settings = config["interview"]
+    now = now or datetime.now(timezone.utc)
+    job = result["job"]
+    required, missing_required = required_skills_signal(job, resume.get("skills", []), skills)
+    signals = {
+        "degree": degree_signal(job, resume.get("degree"), settings),
+        "grad_fit": grad_fit_signal(job, resume.get("grad_year"), settings),
+        "required_skills": required,
+        "freshness": freshness_signal(job["posted_at"], settings, now),
+        "openings": openings_signal(result.get("openings", 1), settings),
+    }
+    total = sum(settings[name] * value for name, value in signals.items())
+    return total / sum(settings[name] for name in signals), missing_required
+
+
+def rank(resume, prefs, conn, config, skills, top_n=20, method="combined", sort_by="match",
+         now=None):
     """The whole pipeline: score all open jobs -> filter -> sort -> group same postings ->
-    top_n, each with labels.
+    interview chance index -> (re-sort by it if sort_by == "interview") -> top_n.
 
     Scoring comes BEFORE filtering on purpose: BM25's word statistics (how rare a word
     is) are computed over the jobs it is given, so scoring every open job means a job's
     score never changes with the location or work-authorization settings.
+    The interview index comes after grouping, so "openings" sees every city of a posting.
     """
     jobs = open_jobs(conn)
     results = score_jobs(resume, jobs, conn, config, skills)
     labels = {job["id"]: job_labels for job, job_labels in filter_jobs(jobs, resume, prefs)}
     kept = [{**r, "labels": labels[r["job"]["id"]]} for r in results if r["job"]["id"] in labels]
-    return group_duplicates(sort_results(kept, method))[:top_n]
+    grouped = group_duplicates(sort_results(kept, method))
+    for result in grouped:
+        access, missing_required = accessibility(result, resume, config, skills, now)
+        result["accessibility"] = access
+        result["interview_index"] = round(result["score"] * access)
+        result["missing_required"] = missing_required
+    if sort_by == "interview":
+        # sorted() is stable, so equal indexes stay in best-match order.
+        grouped = sorted(grouped, key=lambda r: r["interview_index"], reverse=True)
+    return grouped[:top_n]

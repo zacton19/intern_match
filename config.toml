@@ -44,3 +44,32 @@ bm25_full = 0.15
 # match". The strong SWE resume peaked at 0.57; 0.70 keeps a near-perfect match rare.
 cosine_low = 0.20
 cosine_high = 0.70
+
+# Interview chance index = round(match score * accessibility). Accessibility (0-1) is a
+# weighted average of five signals read from the posting and the resume only (no company
+# rankings or outside data). It is an ESTIMATE FROM POSTING SIGNALS, NOT A PROBABILITY.
+# Every number below is a JUDGMENT CALL, not fitted to interview outcomes (we have none).
+[interview]
+# How much each signal counts in accessibility. Must add up to 1.0. Required skills count
+# most because a missing must-have is the clearest reason a screener says no.
+degree = 0.25
+grad_fit = 0.15
+required_skills = 0.35
+freshness = 0.15
+openings = 0.10
+# degree: value when the posting prefers a higher degree than the student's (clear
+# higher-degree requirements are filtered out instead).
+degree_preferred_penalty = 0.6
+# grad_fit: value when the posting names no graduation years or the student's year is
+# unknown (1.0 when the student's year is in the stated window).
+grad_unstated = 0.85
+# freshness: 1.0 up to fresh_days old, then linear down to stale_floor at stale_days.
+# Older postings have usually had more applicants and may be close to filled.
+fresh_days = 14
+stale_days = 90
+stale_floor = 0.7
+freshness_unknown = 0.85
+# openings: distinct locations listed for the posting. One location -> openings_single,
+# openings_full or more -> 1.0, linear in between (more locations hints at more seats).
+openings_single = 0.9
+openings_full = 4

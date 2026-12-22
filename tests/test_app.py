@@ -320,3 +320,54 @@ def test_same_posting_in_two_cities_is_one_row(client, db_path):
     html = client.post("/results", data=results_form()).get_data(as_text=True)
     assert html.count("Backend Intern") == 1
     assert "New York, NY; Boston, MA" in html or "Boston, MA; New York, NY" in html
+
+
+# --- Degree and interview chance --------------------------------------------
+# Synthetic PhD posting, written for these tests.
+
+PHD_JOB = make_job("greenhouse:acme:6", "PhD Intern, Backend", "Build REST APIs in Python and SQL.")
+
+
+def test_review_prefills_degree_from_resume(review_html):
+    assert '<select name="degree">' in review_html
+    assert '<option value="bachelors" selected>' in review_html  # "B.S." in RESUME_TEXT
+
+
+def test_review_offers_rank_by_choice(review_html):
+    assert '<select name="sort_by">' in review_html
+    assert '<option value="match">' in review_html
+    assert '<option value="interview">' in review_html
+
+
+DISCLAIMER = "not a probability"
+
+
+def test_interview_sort_shows_disclaimer_and_missing_required(client):
+    html = client.post("/results", data=results_form(sort_by="interview")).get_data(as_text=True)
+    assert DISCLAIMER in html
+    assert "Missing required:" in html
+
+
+@pytest.mark.parametrize("sort_by", [None, "", "random", "INTERVIEW"])
+def test_missing_or_tampered_sort_by_means_match(client, sort_by):
+    form = results_form(sort_by=sort_by)
+    if sort_by is None:
+        form.pop("sort_by")
+    html = client.post("/results", data=form).get_data(as_text=True)
+    assert DISCLAIMER not in html
+    assert "Missing required:" not in html
+    assert "Missing:" in html
+
+
+def test_bachelors_degree_excludes_phd_job(client, db_path):
+    insert_jobs(db_path, [PHD_JOB])
+    html = client.post("/results", data=results_form(degree="bachelors")).get_data(as_text=True)
+    assert "PhD Intern, Backend" not in html
+
+
+@pytest.mark.parametrize("degree", ["", "doctor-of-everything"])
+def test_blank_or_tampered_degree_is_unknown(client, db_path, degree):
+    insert_jobs(db_path, [PHD_JOB])
+    html = client.post("/results", data=results_form(degree=degree)).get_data(as_text=True)
+    assert "PhD Intern, Backend" in html
+    assert "degree level not checked" in html

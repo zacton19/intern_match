@@ -20,6 +20,15 @@
     </label>
   </div>
 
+  <label>Highest degree <small>(in progress or completed)</small>
+    <select name="degree">
+      <option value="">Unknown</option>
+      {% for value, text in degree_options %}
+      <option value="{{ value }}" {% if resume.degree == value %}selected{% endif %}>{{ text }}</option>
+      {% endfor %}
+    </select>
+  </label>
+
   <label>Experience
     <textarea name="experience" rows="6">{{ resume.experience }}</textarea>
   </label>
@@ -37,6 +46,14 @@
     <select name="work_auth" required>
       <option value="" selected disabled>Choose…</option>
       {% for value, text in work_auth_options %}
+      <option value="{{ value }}">{{ text }}</option>
+      {% endfor %}
+    </select>
+  </label>
+
+  <label>Rank by
+    <select name="sort_by">
+      {% for value, text in sort_options %}
       <option value="{{ value }}">{{ text }}</option>
       {% endfor %}
     </select>

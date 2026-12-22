@@ -3,7 +3,8 @@
 Three pages, no accounts, nothing saved:
   GET  /         drop zone for the PDF
   POST /review   parse the PDF in memory, show editable fields + preferences
-  POST /results  rank jobs with the (possibly corrected) fields
+  POST /results  rank jobs with the (possibly corrected) fields, by best match or
+                 by interview chance
 The resume text travels from /review to /results in a hidden form field, so the
 server never keeps a copy of it.
 """
@@ -33,6 +34,8 @@ WORK_AUTH_OPTIONS = [
     ("needs_sponsorship", "Student visa / will need sponsorship"),
     ("other", "Other / prefer not to say"),
 ]
+DEGREE_OPTIONS = [("bachelors", "Bachelor's"), ("masters", "Master's"), ("phd", "PhD")]
+SORT_OPTIONS = [("match", "Best match"), ("interview", "Interview chance")]
 
 app = Flask(__name__)
 # Flask rejects bigger requests before our code runs and raises a 413 error.
@@ -71,7 +74,8 @@ def review():
                                                    "scanned image; please upload a PDF with "
                                                    "selectable text."), 400
     return render_template("review.html", resume=resume, months=MONTHS,
-                           work_auth_options=WORK_AUTH_OPTIONS)
+                           work_auth_options=WORK_AUTH_OPTIONS, degree_options=DEGREE_OPTIONS,
+                           sort_options=SORT_OPTIONS)
 
 
 def split_commas(value):
@@ -96,6 +100,8 @@ def results():
         "skills": [skill.lower() for skill in split_commas(form.get("skills", ""))],
         "grad_year": to_int(form.get("grad_year")),
         "grad_month": to_int(form.get("grad_month")),
+        # Blank ("Unknown") or tampered values mean we don't know the degree.
+        "degree": form.get("degree") if form.get("degree") in dict(DEGREE_OPTIONS) else None,
         "experience": form.get("experience", ""),
         "projects": form.get("projects", ""),
     }
@@ -107,12 +113,13 @@ def results():
     # A missing or tampered value means we don't know, which filters like "Other".
     if prefs["work_auth"] not in [value for value, _ in WORK_AUTH_OPTIONS]:
         prefs["work_auth"] = "other"
+    sort_by = "interview" if form.get("sort_by") == "interview" else "match"
     conn = db.connect(DB_PATH)  # one connection per request; sqlite connections aren't shared
     try:
-        matches = matching.rank(resume, prefs, conn, CONFIG, SKILLS, top_n=20)
+        matches = matching.rank(resume, prefs, conn, CONFIG, SKILLS, top_n=20, sort_by=sort_by)
     finally:
         conn.close()
-    return render_template("results.html", matches=matches)
+    return render_template("results.html", matches=matches, sort_by=sort_by)
 
 
 if __name__ == "__main__":

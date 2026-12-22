@@ -1,4 +1,4 @@
-"""Turn a resume PDF into structured fields: skills, graduation date, experience, projects.
+"""Turn a resume PDF into structured fields: skills, graduation date, degree, experience, projects.
 
 Everything happens in memory: the PDF bytes come in, a dict comes out, nothing is saved.
 The parser is rule-based (regexes + a skills list) so every result can be explained;
@@ -199,6 +199,35 @@ def extract_graduation(text):
     return to_year_month(match) if match else None
 
 
+# --- Degree level -----------------------------------------------------------
+
+# How to spot each degree. matching.py reuses these to read job requirements.
+# Plain "MS"/"BS" only count before "in"/"of" ("BS in Computer Science"), and "M.A." needs
+# its dots, so "MS Excel" or a "Boston, MA" address isn't read as a degree.
+DEGREE_PATTERNS = {
+    "phd": re.compile(r"\bph\.?\s?d\b|\bdoctor(?:ate|al| of)\b", re.I),
+    "masters": re.compile(r"\bmaster(?:['’]?s\b| of\b)|\bm\.\s?(?:s|sc|a|eng)\.|\bm\.?sc\b"
+                          r"|\bmeng\b|\bms (?:in|of)\b|\bgraduate degree", re.I),
+    "bachelors": re.compile(r"\bbachelor|\bb\.\s?(?:s|sc|a|eng)\.|\bb\.?sc\b|\bbs (?:in|of)\b"
+                            r"|\bundergrad", re.I),
+}
+# Lowest to highest, so a degree can be compared with DEGREE_ORDER.index(...).
+DEGREE_ORDER = ["bachelors", "masters", "phd"]
+
+
+def degrees_mentioned(text):
+    """Every degree level named in the text, lowest first, e.g. ["bachelors", "masters"]."""
+    return [level for level in DEGREE_ORDER if DEGREE_PATTERNS[level].search(text)]
+
+
+def extract_degree(text):
+    """The highest degree named in the Education section ("bachelors", "masters", "phd"),
+    in progress or completed, or None if we can't tell. Only the Education section counts,
+    so "worked with PhD researchers" under Experience doesn't make anyone a PhD student."""
+    degrees = degrees_mentioned(split_sections(text)["education"])
+    return degrees[-1] if degrees else None
+
+
 # --- Everything together ----------------------------------------------------
 
 
@@ -212,6 +241,7 @@ def parse_resume(pdf_bytes, skills):
         "skills": extract_skills(text, skills),
         "grad_year": graduation[0],
         "grad_month": graduation[1],
+        "degree": extract_degree(text),
         "experience": sections["experience"],
         "projects": sections["projects"],
     }

@@ -1,6 +1,6 @@
 # Intern Match
 
-Intern Match is a small Flask app that matches a student's resume to open computer science internships. You upload a resume PDF. The app parses it in memory and shows a review page. On that page you can correct the skills, graduation date, experience and projects it found, and add a location preference and your US work authorization. It then removes internships that clearly conflict with your details and scores the rest from 0 to 100. You see the top 20, highest first, each with where it was found and an apply link. The scores are deliberately brutally honest. They use fixed anchors and are never rescaled for each search, so a weak match scores low even when it is the best one available. The internships come only from the public Greenhouse, Lever and Ashby job board APIs.
+Intern Match is a small Flask app that matches a student's resume to open computer science internships. You upload a resume PDF. The app parses it in memory and shows a review page. On that page you can correct the skills, graduation date, highest degree, experience and projects it found, add a location preference and your US work authorization, and choose whether to rank by best match or by interview chance. It then removes internships that clearly conflict with your details and scores the rest from 0 to 100. You see the top 20, highest first, each with where it was found and an apply link. The optional interview chance ranking is an estimate from posting signals, not a probability (see below). The scores are deliberately brutally honest. They use fixed anchors and are never rescaled for each search, so a weak match scores low even when it is the best one available. The internships come only from the public Greenhouse, Lever and Ashby job board APIs.
 
 ## Setup
 
@@ -70,10 +70,16 @@ pytest
                   skill overlap ------/
           |
           v
-    filter_jobs:  work authorization | graduation year | location
+    filter_jobs:  work authorization | graduation year | location | degree
           |       (clear conflict -> drop, unknown -> keep + label)
           v
-    sort -> group same posting in many cities -> top 20
+    sort -> group same posting in many cities
+          |
+          v
+    accessibility: degree | grad fit | required skills | age | openings
+          |       interview index = match score * accessibility
+          v
+    (re-sort by interview index if chosen) -> top 20
           |
           v
   app.py (Flask + Jinja)
@@ -85,14 +91,14 @@ pytest
 
 | File | Responsibility |
 |---|---|
-| `config.toml` | Database path, company board slugs per job board, display names for Lever/Ashby slugs, ranking weights, calibration anchors |
+| `config.toml` | Database path, company board slugs per job board, display names for Lever/Ashby slugs, ranking weights, calibration anchors, interview chance settings |
 | `skills.toml` | Skills list: canonical name to synonyms, plus case-sensitive short names (Go, R, C) |
 | `db.py` | Creates the `jobs` and `embeddings` tables; `open_jobs()` |
 | `sources/__init__.py` | Shared HTTP GET (stdlib `urllib`) and HTML-to-text |
 | `sources/greenhouse.py`, `lever.py`, `ashby.py` | Fetch one company's board and normalize each posting into the same dict |
 | `ingest.py` | CS-internship title filter, company display names, cross-board dedupe, upsert, marking closed jobs |
-| `resume_parser.py` | PDF text (PyMuPDF), skills, sections, graduation date |
-| `matching.py` | The three scoring signals, embedding cache, combining, filters, ranking |
+| `resume_parser.py` | PDF text (PyMuPDF), skills, sections, graduation date, highest degree |
+| `matching.py` | The three scoring signals, embedding cache, combining, filters, interview chance index, ranking |
 | `app.py` | Flask routes, upload checks, review form handling |
 | `templates/`, `static/style.css` | Three pages (upload, review, results) and plain CSS |
 | `label.py` | Command-line hand-labelling with pooled candidates |
@@ -128,13 +134,33 @@ These values are judgment calls. They were chosen once by scoring the 118 open i
 
 On the results page, scores of 70 and above are shown in one colour, 40-69 in another and below 40 in a third.
 
+### Interview chance index
+
+The review page has a "Rank by" choice: "Best match" (the default) or "Interview chance". Every result gets both numbers. The one the list is sorted by is shown large, and the other is shown small next to it.
+
+`interview_index = round(match_score * accessibility)`
+
+Accessibility is a number from 0 to 1 that asks: if this job fits you, is anything in the posting likely to stop you getting an interview? It uses only the posting and the resume. There are no company rankings and no outside data. It is **an estimate from posting signals, not a probability**. There are no interview outcomes to fit it to, so it can't be one, and the results page says so. It is the weighted average of five signals, with weights from `[interview]` in `config.toml`:
+
+| Signal | Weight | Value |
+|---|---|---|
+| `degree` | 0.25 | 1.0, or `degree_preferred_penalty` (0.6) when the posting prefers a higher degree than the student's ("Graduate degrees are preferred"). An unknown degree isn't penalised. |
+| `grad_fit` | 0.15 | 1.0 when the posting names graduation years and the student's year is one of them. `grad_unstated` (0.85) when it names none or the student's year is unknown. |
+| `required_skills` | 0.35 | 1 - (missing required skills / required skills). Required skills are the `skills.toml` skills in the title and the description up to the first "Preferred qualifications" / "Bonus" / "Nice to haves" heading. With no such heading the whole posting counts as required. 1.0 if no known skills are named. |
+| `freshness` | 0.15 | 1.0 up to `fresh_days` (14) old, then linear down to `stale_floor` (0.7) at `stale_days` (90) or older. `freshness_unknown` (0.85) without a date. Measured from today's date. |
+| `openings` | 0.10 | Distinct locations listed for the posting (after merging the same posting across cities): one gives `openings_single` (0.9), `openings_full` (4) or more give 1.0, linear in between. |
+
+When ranking by interview chance, the grey line shows "Missing required: ..." instead of every missing skill.
+
+All of these numbers are judgment calls. Required skills weigh most because a missing must-have is the clearest reason a screener says no. The degree penalty is next, because a "preferred" higher degree is an explicit signal about who the team wants. Posting age and number of locations are weak hints (older postings have had more applicants; more locations suggests more seats), so their effects are kept small. Because accessibility is an average of signals that mostly have floors, it can't fall below about 0.47 (that needs every required skill missing plus every penalty at once). For a made-up bachelor's student resume checked against the December 2026 data it ranged from 0.57 to 1.0 (median 0.75) over the 53 jobs that passed the filters. So the match score still dominates, and the index mostly reorders jobs with similar match scores.
+
 ## Design decisions and trade-offs
 
 - **Rule-based parsing plus an editable review page.** The parser uses regexes and a skills list rather than a model, so every extracted field can be explained. Rules will sometimes miss or misread things, so the review page lets the student fix the skills, graduation date, experience and projects before ranking. The corrected values are the ones used for ranking.
 - **Skill matching with explicit lookarounds.** `\b` word boundaries don't work for names like `C++`, `C#`, `.NET` or `Node.js`. The skill regexes use `(?<![\w+#.])` before and `(?![\w+#])` after instead. As a result `java` does not match inside `javascript`, `js` does not match inside `Node.js` and `C` does not match inside `C++`. Synonyms map to one canonical name (for example `golang` maps to `go` and `k8s` maps to `kubernetes`).
 - **Go, R and C only count inside a list.** These names are also ordinary words or letters ("Go to market", "R&D", "R. Smith", "Grade C"). They only count when written in exactly that case and placed like a list item, for example after a comma, colon, slash, bullet or the start of a line, and before a separator or the end of a line. Unambiguous synonyms such as `golang` still match anywhere. The cost is that a sentence like "built a service in Go" is missed. The student can add the skill on the review page.
 - **Score first, filter second.** BM25 works out how rare each word is from the set of jobs it is given, so scoring only the jobs that passed the filters would make a job's score change with the location or work-authorization settings. `matching.rank` therefore scores every open job and then drops the ones the filters exclude. `label.py`, `evaluate.py` and the `bm25_full` calibration also score all open jobs, so they all see the same word statistics as the app.
-- **Filters only exclude on clear evidence.** A job is dropped only when it clearly conflicts with the student's details. When a job doesn't say, it stays and gets a grey label on the results page, such as "grad date not stated", "location unclear", "work authorization not stated", "may not sponsor visas" or "security clearance may be required". Wrongly dropping a good internship costs more than showing one with a caveat.
+- **Filters only exclude on clear evidence.** A job is dropped only when it clearly conflicts with the student's details. When a job doesn't say, it stays and gets a grey label on the results page, such as "grad date not stated", "location unclear", "work authorization not stated", "may not sponsor visas", "security clearance may be required" or "degree level not checked". Wrongly dropping a good internship costs more than showing one with a caveat.
 - **Work authorization rules.**
   - *US citizen:* never excluded.
   - *Permanent resident:* excluded only by "US citizen required" wording or a required US security clearance. Clearances need citizenship. Sponsorship wording is ignored, because green-card holders don't need sponsorship.
@@ -142,6 +168,8 @@ On the results page, scores of 70 and above are shown in one colour, 40-69 in an
   - *Other / prefer not to say:* never excluded. The matching requirement is shown as a label instead.
   - A clearance mention excludes only when the text right after it says it is required, and nothing says it is optional. Hedged wording ("may not be able to ... sponsor") is labelled, not excluded. The word "citizenship" on its own is ignored, because it appears in every equal-opportunity statement.
 - **Graduation is compared by year, leniently.** The job's accepted graduation years come from phrases such as "Grad Year: Spring 2028" or "graduating between December 2027 and June 2028". Any year in between also counts, and "or later" or "by June 2028" leave one end open. The student's month is collected but not compared, so a December 2027 graduate is not excluded from a "graduating Spring 2027" role over the month alone. If the student's graduation year is unknown, nothing is excluded.
+- **Degree level: required excludes, preferred only lowers the interview chance.** The parser takes the highest degree named in the resume's Education section (bachelor's, master's or PhD; plain "BS"/"MS" only count before "in" or "of", so "MS Excel" or "Boston, MA" isn't read as a degree), and the review page lets the student correct it. A job's degree level is the *lowest* degree it accepts. A degree in the title ("PhD Intern", "Master's Machine Learning Engineer, Intern") counts, and so does a degree named shortly after a requirement phrase such as "currently pursuing", "enrolled in", "working towards" or "pursuit of". So a "PhD Software Engineer Intern" whose text says "working towards a M.S. or Ph.D." is treated as a master's job, and any requirement that also lists a bachelor's opens the job to undergraduates. A clear requirement above the student's degree excludes the job, so a bachelor's student doesn't see PhD-only internships. A *preferred* higher degree never excludes. It lowers the interview chance instead. If the student's degree is unknown, degree-specific jobs are kept and labelled "degree level not checked". In the December 2026 data (118 open internships), 32 postings have a clear master's or PhD requirement (18 PhD, 14 master's; 22 found from the title, 10 only from the description), and 1 prefers a graduate degree.
+- **The interview chance index multiplies, it doesn't add.** A poor match can't become a top "interview chance" just because the posting is new or lists many cities: accessibility can only scale the match score down. It is computed after same-posting grouping, so the openings signal sees every city of a posting, and the list is re-sorted only after that. Filtering and the match score are unchanged, and `label.py` and `evaluate.py` still evaluate the match ranking only.
 - **Location is a plain substring match.** "New York" matches "New York, NY (HQ)", but "NYC" does not match "New York", and the review page says so. A remote job is kept when "Remote is fine" is ticked. Jobs with an empty or vague location (for example "In-Office" or "Hybrid") are kept and labelled "location unclear". An alias table would catch more cases, but it would be another thing to maintain and explain.
 - **Closed jobs are marked, not deleted.** Each ingest run marks a company's jobs that are no longer listed as `is_open = 0`, which keeps their history (`first_seen`, `last_seen`) and keeps any hand labels pointing at real rows. If a fetch fails (network error, changed API), that company is skipped and none of its jobs are closed. A temporary outage should not look like every posting disappearing.
 - **Deduplication at two levels.** At ingest time, the same company, title and location (after lower-casing and stripping punctuation) counts as one job, even when it is posted on two boards. At display time, results with the same company and title, such as one internship posted separately for several cities, are collapsed into one row that lists all the locations and keeps the best score.
@@ -162,6 +190,7 @@ On the results page, scores of 70 and above are shown in one colour, 40-69 in an
 ## Limitations and future work
 
 - The calibration anchors and weights are judgment calls based on three made-up resumes, not values fitted to labelled data. Once labels exist, they could be tuned against NDCG.
+- The interview chance index is not validated against real interview outcomes. Its weights are judgment calls, and it can only see what a posting says.
 - Parsing is rule-based and tuned to common US resume layouts. Unusual headings, multi-column PDFs or scanned resumes will parse poorly, and the review page is the fallback.
 - Requirement detection (sponsorship, clearance, graduation years) uses regex over English phrasing and will miss unusual wording. Missed requirements show up as "not stated" labels rather than exclusions.
 - Location matching has no aliases ("NYC", "SF", "Bay Area").

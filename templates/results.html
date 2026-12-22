@@ -2,9 +2,18 @@
 {% block content %}
 {% if matches %}
 <h2>Your top {{ matches | length }} internship{{ "" if matches | length == 1 else "s" }}</h2>
+{% if sort_by == "interview" %}
+<p class="muted">Interview chance is an estimate from posting signals (degree, grad year, required skills, posting age, openings), not a probability.</p>
+{% endif %}
 <ol class="results">
   {% for m in matches %}
-  {% set band = "high" if m.score >= 70 else ("mid" if m.score >= 40 else "low") %}
+  {# The big number is the one the list is sorted by; the other one is shown small. #}
+  {% if sort_by == "interview" %}
+    {% set main, main_caption, other, other_caption = m.interview_index, "interview chance", m.score, "match" %}
+  {% else %}
+    {% set main, main_caption, other, other_caption = m.score, "match", m.interview_index, "interview chance" %}
+  {% endif %}
+  {% set band = "high" if main >= 70 else ("mid" if main >= 40 else "low") %}
   <li>
     <div class="job">
       <div>
@@ -12,13 +21,20 @@
         <div class="muted">{{ m.job.company }}{% if m.locations %} · {{ m.locations }}{% endif %} · Found on {{ m.job.source | capitalize }}</div>
       </div>
       <div class="side">
-        <span class="score {{ band }}">{{ m.score }}/100</span>
+        <div class="numbers">
+          <span class="score {{ band }}">{{ main }}/100</span>
+          <small>{{ main_caption }} · {{ other_caption }} {{ other }}</small>
+        </div>
         <a href="{{ m.job.apply_url }}" target="_blank" rel="noopener">Apply</a>
       </div>
     </div>
     <p class="details">
       Matched: {{ m.matched_skills | join(", ") or "none" }}
+      {% if sort_by == "interview" %}
+      · Missing required: {{ m.missing_required | join(", ") or "none" }}
+      {% else %}
       · Missing: {{ m.missing_skills | join(", ") or "none" }}
+      {% endif %}
       {% for label in m.labels %} · {{ label }}{% endfor %}
     </p>
   </li>

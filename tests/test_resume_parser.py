@@ -160,3 +160,39 @@ def test_graduate_job_title_elsewhere_does_not_win():
 
 def test_no_graduation_date_returns_none():
     assert extract_graduation("Education\nState University\nSkills\nPython") is None
+
+
+# --- Degree level (interview chance index) ----------------------------------
+# Synthetic Education sections, written for these tests.
+
+from resume_parser import extract_degree  # noqa: E402
+
+
+@pytest.mark.parametrize("line, expected", [
+    ("B.S. Computer Science, State University", "bachelors"),
+    ("Bachelor of Science in Computer Science", "bachelors"),
+    ("Master of Science in Computer Science", "masters"),
+    ("MSc Data Science, State University", "masters"),
+])
+def test_extract_degree_formats(line, expected):
+    assert extract_degree(f"Education\n{line}\n") == expected
+
+
+def test_extract_degree_takes_highest():
+    text = "Education\nPh.D. candidate, Computer Science\nB.S. Mathematics, 2022\n"
+    assert extract_degree(text) == "phd"
+
+
+@pytest.mark.parametrize("line", ["State University, Boston, MA", "Tools: MS Excel, Word"])
+def test_extract_degree_ignores_lookalikes(line):
+    assert extract_degree(f"Education\n{line}\n") is None
+
+
+def test_extract_degree_only_reads_education_section():
+    text = ("Education\nState University, 2027\n"
+            "Experience\nResearch assistant working with PhD students\n")
+    assert extract_degree(text) is None
+
+
+def test_parse_resume_includes_degree(skills):
+    assert parse_resume(make_pdf(RESUME_TEXT), skills)["degree"] == "bachelors"

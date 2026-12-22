@@ -23,6 +23,11 @@ from resume_parser import load_skills
 CONFIG = {
     "ranking": {"bm25": 0.3, "embedding": 0.4, "skills": 0.3},
     "calibration": {"bm25_full": 0.15, "cosine_low": 0.20, "cosine_high": 0.70},
+    "interview": {"degree": 0.25, "grad_fit": 0.15, "required_skills": 0.35,
+                  "freshness": 0.15, "openings": 0.10, "degree_preferred_penalty": 0.6,
+                  "grad_unstated": 0.85, "fresh_days": 14, "stale_days": 90,
+                  "stale_floor": 0.7, "freshness_unknown": 0.85, "openings_single": 0.9,
+                  "openings_full": 4},
 }
 
 
@@ -418,3 +423,260 @@ def test_score_does_not_depend_on_location_filter(fake_model, conn, skills):
     # working out how rare "python" is, so the partial match scores exactly the same.
     assert new_york_only["bm25"] == everywhere["bm25"]
     assert new_york_only["score"] == everywhere["score"]
+
+
+# --- Interview chance index -------------------------------------------------
+# Synthetic postings, written for these tests. `now` is always passed in, so nothing
+# depends on today's date.
+
+from datetime import datetime, timedelta, timezone  # noqa: E402
+
+from matching import (  # noqa: E402
+    check_degree,
+    degree_signal,
+    freshness_signal,
+    grad_fit_signal,
+    job_degree_level,
+    openings_signal,
+    required_skills_signal,
+    required_text,
+)
+
+INTERVIEW = CONFIG["interview"]
+NOW = datetime(2026, 12, 22, tzinfo=timezone.utc)
+
+
+def days_ago(days):
+    return (NOW - timedelta(days=days)).isoformat()
+
+
+# Job degree level
+
+@pytest.mark.parametrize("title, description, expected", [
+    ("PhD Intern, Data Science", "", ("phd", "clear")),
+    ("Master's Machine Learning Engineer, Intern", "", ("masters", "clear")),
+    ("Research Intern", "You are currently pursuing a Ph.D. in CS.", ("phd", "clear")),
+    ("Research Intern", "Working towards a Master's or PhD in CS.", ("masters", "clear")),
+    ("PhD Intern", "Currently pursuing a Bachelor's, Master's or PhD.", None),
+    ("Research Intern", "Graduate degrees are preferred, but not a must.",
+     ("masters", "preferred")),
+    ("Software Engineering Intern", "Write Python services with our team.", None),
+])
+def test_job_degree_level(title, description, expected):
+    assert job_degree_level(make_job(title=title, description=description)) == expected
+
+
+# check_degree
+
+PHD_JOB = make_job(title="PhD Intern, Data Science")
+MASTERS_JOB = make_job(title="Master's Machine Learning Engineer, Intern")
+PREFERS_GRAD_JOB = make_job(description="Graduate degrees are preferred.")
+
+
+def test_bachelors_excluded_from_phd_job():
+    assert check_degree(PHD_JOB, "bachelors") == ("exclude", None)
+
+
+def test_masters_kept_for_masters_job():
+    assert check_degree(MASTERS_JOB, "masters") == ("keep", None)
+
+
+@pytest.mark.parametrize("job", [PHD_JOB, MASTERS_JOB, PREFERS_GRAD_JOB, make_job()])
+def test_phd_student_keeps_everything(job):
+    assert check_degree(job, "phd") == ("keep", None)
+
+
+def test_unknown_degree_keeps_and_labels_degree_specific_job():
+    assert check_degree(PHD_JOB, None) == ("keep", "degree level not checked")
+
+
+def test_preferred_higher_degree_never_excludes():
+    assert check_degree(PREFERS_GRAD_JOB, "bachelors") == ("keep", None)
+
+
+def test_filter_jobs_drops_phd_job_for_bachelors():
+    kept = matching.filter_jobs([PHD_JOB], {"degree": "bachelors"}, {})
+    assert kept == []
+
+
+# required_text
+
+@pytest.mark.parametrize("heading", ["Preferred qualifications", "Nice to haves:",
+                                     "Bonus points"])
+def test_required_text_stops_at_preferred_heading(heading):
+    job = make_job(description=f"You know Java.\n{heading}\nYou know Kubernetes.")
+    text = required_text(job)
+    assert "Java" in text and "Kubernetes" not in text
+
+
+def test_required_text_ignores_inline_preferred():
+    job = make_job(description="You know Java, Python preferred.\nYou know SQL.")
+    assert "SQL" in required_text(job)
+
+
+def test_required_text_ignores_short_preferred_bullet():
+    # A requirement bullet like "- Python experience preferred" is not a section heading.
+    job = make_job(description="Requirements:\n- Python experience preferred\n- You know SQL")
+    assert "SQL" in required_text(job)
+
+
+def test_required_text_without_heading_is_whole_text():
+    job = make_job(description="You know Java and Kubernetes.")
+    assert required_text(job) == matching.job_text(job)
+
+
+# Signals
+
+def test_degree_signal_fine_is_one():
+    assert degree_signal(make_job(), "bachelors", INTERVIEW) == 1.0
+
+
+def test_degree_signal_preferred_higher_degree_is_penalised():
+    assert degree_signal(PREFERS_GRAD_JOB, "bachelors", INTERVIEW) == 0.6
+
+
+def test_degree_signal_unknown_degree_not_penalised():
+    assert degree_signal(PREFERS_GRAD_JOB, None, INTERVIEW) == 1.0
+
+
+def test_grad_fit_in_range_is_one():
+    job = make_job(title="Intern (Grad Year: Spring 2028)")
+    assert grad_fit_signal(job, 2028, INTERVIEW) == 1.0
+
+
+def test_grad_fit_unstated_uses_config():
+    assert grad_fit_signal(make_job(), 2028, INTERVIEW) == 0.85
+
+
+def test_required_skills_counts_missing(skills):
+    job = make_job(description="You know Python, Docker and Kubernetes.")
+    share, missing = required_skills_signal(job, ["python", "docker"], skills)
+    assert share == pytest.approx(2 / 3)
+    assert missing == ["kubernetes"]
+
+
+def test_required_skills_ignores_preferred_section(skills):
+    job = make_job(description="You know Python.\nNice to haves:\nKubernetes")
+    assert required_skills_signal(job, ["python"], skills) == (1.0, [])
+
+
+def test_required_skills_no_known_skills_is_one(skills):
+    job = make_job(description="Bake croissants in our kitchen.")
+    assert required_skills_signal(job, [], skills) == (1.0, [])
+
+
+@pytest.mark.parametrize("days, expected", [(0, 1.0), (14, 1.0), (52, 0.85), (90, 0.7),
+                                            (400, 0.7)])
+def test_freshness_by_age(days, expected):
+    assert freshness_signal(days_ago(days), INTERVIEW, NOW) == pytest.approx(expected)
+
+
+@pytest.mark.parametrize("posted_at", [None, "", "last Tuesday"])
+def test_freshness_unknown_date(posted_at):
+    assert freshness_signal(posted_at, INTERVIEW, NOW) == 0.85
+
+
+@pytest.mark.parametrize("posted_at", ["2026-12-20T10:00:00Z", "2026-12-20T10:00:00+05:00",
+                                       "2026-12-20T10:00:00-08:00", "2026-12-20"])
+def test_freshness_reads_timezone_formats(posted_at):
+    assert freshness_signal(posted_at, INTERVIEW, NOW) == 1.0
+
+
+@pytest.mark.parametrize("openings, expected", [(1, 0.9), (2, 0.9 + 0.1 / 3),
+                                                (3, 0.9 + 0.2 / 3), (4, 1.0), (9, 1.0)])
+def test_openings_signal(openings, expected):
+    assert openings_signal(openings, INTERVIEW) == pytest.approx(expected)
+
+
+def test_group_duplicates_counts_openings_across_merged_rows():
+    a = make_job(job_id="greenhouse:acme:1", location="Seattle; Austin")
+    b = make_job(job_id="greenhouse:acme:2", location="Austin; Denver")
+    [result] = matching.group_duplicates([result_for(a, 70), result_for(b, 60)])
+    assert result["openings"] == 3
+
+
+# accessibility
+
+def test_accessibility_all_perfect_is_one(skills):
+    job = dict(make_job(title="Intern (Grad Year: Spring 2028)", description="Python."),
+               posted_at=days_ago(1))
+    result = {"job": job, "openings": 4}
+    resume = {"skills": ["python"], "grad_year": 2028, "degree": "bachelors"}
+    access, missing = matching.accessibility(result, resume, CONFIG, skills, NOW)
+    assert access == pytest.approx(1.0)
+    assert missing == []
+
+
+def test_accessibility_is_weighted_average(skills):
+    job = dict(make_job(description="Python and Kubernetes. Graduate degrees are preferred."),
+               posted_at=None)
+    result = {"job": job, "openings": 1}
+    resume = {"skills": ["python"], "grad_year": 2027, "degree": "bachelors"}
+    access, missing = matching.accessibility(result, resume, CONFIG, skills, NOW)
+    expected = 0.25 * 0.6 + 0.15 * 0.85 + 0.35 * 0.5 + 0.15 * 0.85 + 0.10 * 0.9
+    assert access == pytest.approx(expected)
+    assert 0.0 <= access <= 1.0
+    assert missing == ["kubernetes"]
+
+
+# rank(sort_by="interview")
+
+# Best match on paper, but Kubernetes is required (the resume lacks it) and it is stale.
+STALE_JOB = dict(make_job(
+    job_id="greenhouse:acme:21", title="Backend Software Engineering Intern",
+    description="Build APIs in Python. Store data in PostgreSQL. Deploy with Docker "
+                "and Kubernetes."), posted_at=days_ago(120))
+# Kubernetes is only a nice-to-have here and the posting is new.
+FRESH_JOB = dict(make_job(
+    job_id="greenhouse:acme:22", title="Platform Engineering Intern",
+    description="Build APIs in Python. Store data in PostgreSQL. Deploy with Docker.\n"
+                "Nice to haves:\nKubernetes and on-call rotations."), posted_at=days_ago(2))
+
+
+def interview_rank(conn, skills, **kwargs):
+    insert_jobs(conn, [STALE_JOB, FRESH_JOB, UNRELATED_JOB, *FILLER_JOBS])
+    return matching.rank(RESUME, {}, conn, CONFIG, skills, now=NOW, **kwargs)
+
+
+def test_interview_index_is_score_times_accessibility(fake_model, conn, skills):
+    for result in interview_rank(conn, skills, sort_by="interview"):
+        assert result["interview_index"] == round(result["score"] * result["accessibility"])
+
+
+def test_interview_sort_is_by_index(fake_model, conn, skills):
+    indexes = [r["interview_index"] for r in interview_rank(conn, skills, sort_by="interview")]
+    assert indexes == sorted(indexes, reverse=True)
+
+
+def test_stale_job_missing_required_skill_drops_below_fresh_job(fake_model, conn, skills):
+    by_match = interview_rank(conn, skills, sort_by="match")
+    stale = next(r for r in by_match if r["job"]["id"] == STALE_JOB["id"])
+    fresh = next(r for r in by_match if r["job"]["id"] == FRESH_JOB["id"])
+    assert stale["score"] > fresh["score"]  # the stale job is the better match...
+    assert stale["missing_required"] == ["kubernetes"] and fresh["missing_required"] == []
+    assert stale["interview_index"] < fresh["interview_index"]  # ...but the worse bet
+
+    by_interview = matching.rank(RESUME, {}, conn, CONFIG, skills, sort_by="interview", now=NOW)
+    ids = [r["job"]["id"] for r in by_interview]
+    assert ids.index(FRESH_JOB["id"]) < ids.index(STALE_JOB["id"])
+
+
+def test_match_sort_unchanged_by_interview_index(fake_model, conn, skills):
+    results = interview_rank(conn, skills, sort_by="match")
+    scores = [r["score"] for r in results]
+    assert scores == sorted(scores, reverse=True)
+    assert results[0]["job"]["id"] == STALE_JOB["id"]
+
+
+def test_interview_sort_respects_top_n(fake_model, conn, skills):
+    assert len(interview_rank(conn, skills, sort_by="interview", top_n=2)) == 2
+
+
+def test_rank_excludes_phd_job_for_bachelors(fake_model, conn, skills):
+    phd = make_job(job_id="greenhouse:acme:23", title="PhD Intern, Backend",
+                   description="Build REST APIs in Python.")
+    insert_jobs(conn, [phd, MATCHING_JOB])
+    resume = dict(RESUME, degree="bachelors")
+    ids = [r["job"]["id"] for r in matching.rank(resume, {}, conn, CONFIG, skills,
+                                                 sort_by="interview", now=NOW)]
+    assert ids == [MATCHING_JOB["id"]]
