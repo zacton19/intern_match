@@ -37,6 +37,10 @@ WORK_AUTH_OPTIONS = [
 ]
 DEGREE_OPTIONS = [("bachelors", "Bachelor's"), ("masters", "Master's"), ("phd", "PhD")]
 SORT_OPTIONS = [("match", "Best match"), ("interview", "Interview chance")]
+# "Found on ..." text per jobs.source. Title-only jobs (source "speedyapply") get their
+# own wording in results.html.
+SOURCE_NAMES = {"greenhouse": "Greenhouse", "lever": "Lever", "lever_eu": "Lever",
+                "ashby": "Ashby", "workable": "Workable", "smartrecruiters": "SmartRecruiters"}
 
 app = Flask(__name__)
 # Flask rejects bigger requests before our code runs and raises a 413 error.
@@ -123,7 +127,7 @@ def results():
         conn.close()
     new_days = CONFIG["interview"]["new_posting_days"]
     return render_template("results.html", matches=matches, sort_by=sort_by, new_days=new_days,
-                           page_size=PAGE_SIZE)
+                           page_size=PAGE_SIZE, source_names=SOURCE_NAMES)
 
 
 if __name__ == "__main__":

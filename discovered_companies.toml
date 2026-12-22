@@ -5,14 +5,16 @@
 # companies and name fixes in config.toml, which wins over this file.
 
 [companies]
-greenhouse = ["addepar1", "affirm", "aidashinc", "ambiqmicroinc", "andurilindustries", "astranis", "bandwidth", "braze", "capitaltg", "courierhealth", "dominodatalab", "dvtrading", "elementbiosciences", "eulerity", "figureai", "formlabsinternships", "forwardnetworks", "galaxydigitalservices", "gardacp", "genevatrading", "gofundme", "hasbro", "heartflowinc", "hpiq", "internrecruiting", "inversionspace", "lilasciences", "minitab", "moloco", "morsecorpcoop", "muonspace", "neptunemedical", "pacificfusion", "parallel", "planetlabs", "podium81", "point72", "protagonist", "purestorage", "raft", "rocketlab", "ruggedrobotics", "samsungresearchamericainternship", "samsungsemiconductor", "scm", "sharkninjaoperatingllc", "singlestore", "smartsheetjobads", "stokespacetechnologies", "syskahennessy", "tanium", "terrapowerllc", "trace3", "truveta", "twosixtechnologies", "vardaspace", "verkada", "workshop", "ziprecruiter"]
-lever = ["acronaviation", "crestoperations", "dodmg", "dynamiccatholic", "hermeus", "humble-robotics", "immuta", "matchgroup", "pivotal", "questanalytics", "shopback-2", "SimbeRobotics", "solopulseco", "until", "xcimer"]
-ashby = ["airspace-intelligence.com", "american-housing", "apex-technology-inc", "Astro-Mechanica", "atalanta", "austinsensing", "base-power", "bedrock-robotics", "benchling", "Blacksmith", "cobot", "coderabbit", "conductorai", "contoro", "cowboyspace", "cyvl", "Etched", "exa", "first-resonance", "gecko-robotics", "hadrian-automation", "handshake", "heron-power", "hypercubic", "kira", "Kognitos", "metalenz", "netic", "nooks", "range", "reflect-orbital", "REGENT", "reliable-robotics", "rescale", "resurgent-industries", "rhoda-ai", "rilla", "saronic", "semgrep", "Sierra", "skydio", "StandInsurance", "starfish-space-inc", "subtotal", "Talos-Trading", "Terranova", "the-exploration-company", "tracelabs", "vital-lyfe"]
+greenhouse = ["addepar1", "affirm", "aidashinc", "ambiqmicroinc", "andurilindustries", "astranis", "bandwidth", "braze", "capitaltg", "courierhealth", "dominodatalab", "dvtrading", "elementbiosciences", "eulerity", "figureai", "formlabsinternships", "forwardnetworks", "galaxydigitalservices", "gardacp", "genevatrading", "gofundme", "hasbro", "heartflowinc", "hpiq", "internrecruiting", "inversionspace", "kodiak", "lilasciences", "minitab", "moloco", "muonspace", "neptunemedical", "pacificfusion", "parallel", "planetlabs", "podium81", "point72", "protagonist", "purestorage", "raft", "rocketlab", "ruggedrobotics", "samsungresearchamericainternship", "samsungsemiconductor", "scm", "sharkninjaoperatingllc", "singlestore", "stokespacetechnologies", "syskahennessy", "tanium", "terrapowerllc", "trace3", "truveta", "twosixtechnologies", "vardaspace", "verkada", "workshop", "ziprecruiter"]
+lever = ["acronaviation", "crestoperations", "dodmg", "dynamiccatholic", "hermeus", "humble-robotics", "immuta", "matchgroup", "newwesterncorporate", "pivotal", "questanalytics", "shopback-2", "SimbeRobotics", "solopulseco", "until", "xcimer"]
+lever_eu = ["cirrus"]
+ashby = ["airspace-intelligence.com", "apex-technology-inc", "Astro-Mechanica", "atalanta", "austinsensing", "base-power", "bedrock-robotics", "benchling", "Blacksmith", "centerfield", "cobot", "coderabbit", "conductorai", "contoro", "cowboyspace", "cyvl", "Etched", "exa", "first-resonance", "gecko-robotics", "hadrian-automation", "handshake", "heron-power", "hypercubic", "kira", "Kognitos", "metalenz", "netic", "nooks", "range", "reflect-orbital", "REGENT", "reliable-robotics", "rescale", "resurgent-industries", "rhoda-ai", "rilla", "saronic", "semgrep", "Sierra", "skydio", "StandInsurance", "starfish-space-inc", "subtotal", "Talos-Trading", "Terranova", "the-exploration-company", "tracelabs", "vital-lyfe"]
+workable = ["bask-health-1", "evolv-technology", "falcomm", "geoprobe", "raveaerospace", "sophinea"]
+smartrecruiters = ["BoschGroup", "InfiniteQuant", "Intuitive", "LLNL", "Wabtec", "WellmarkInc", "WesternDigital"]
 
 [company_names]
 "acronaviation" = "Acron Aviation"
 "airspace-intelligence.com" = "Air Space Intelligence"
-"american-housing" = "The American Housing Corporation"
 "apex-technology-inc" = "Apex Technology"
 "Astro-Mechanica" = "Astro Mechanica"
 "atalanta" = "Atalanta"
@@ -21,6 +23,8 @@ ashby = ["airspace-intelligence.com", "american-housing", "apex-technology-inc",
 "bedrock-robotics" = "Bedrock Robotics"
 "benchling" = "Benchling"
 "Blacksmith" = "Blacksmith"
+"centerfield" = "Centerfield"
+"cirrus" = "Cirrus Logic"
 "cobot" = "Collaborative Robotics"
 "coderabbit" = "CodeRabbit"
 "conductorai" = "ConductorAI"
@@ -46,6 +50,7 @@ ashby = ["airspace-intelligence.com", "american-housing", "apex-technology-inc",
 "matchgroup" = "Match Group"
 "metalenz" = "Metalenz"
 "netic" = "Netic"
+"newwesterncorporate" = "New Western"
 "nooks" = "Nooks"
 "pivotal" = "Pivotal"
 "questanalytics" = "Quest Analytics"

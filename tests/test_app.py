@@ -579,3 +579,33 @@ def test_unrated_company_shows_no_basis(basis_html):
 def test_match_mode_shows_no_basis(basis_html):
     html = basis_html("match")
     assert "company difficulty" not in html and "intern pay" not in html
+
+
+# --- Title-only jobs, the SpeedyApply marker and the newer board names --------
+
+def row_text(html, title):
+    """The text of the result row whose title is `title`, whitespace collapsed."""
+    row = next(li for li in re.findall(r"<li>(.*?)</li>", html, re.S) if title in li)
+    return " ".join(re.sub(r"<[^>]+>", " ", row).split())
+
+
+def test_title_only_and_list_markers(client, db_path):
+    insert_jobs(db_path, [
+        dict(make_job("speedyapply:list:abc", "Listed Only Intern", "", source="speedyapply"),
+             title_only=1, on_list=1),
+        dict(make_job("greenhouse:acme:5", "On List Intern", "Python and SQL."), on_list=1)])
+    html = client.post("/results", data=results_form()).get_data(as_text=True)
+    assert "Found on the SpeedyApply list (title only)" in row_text(html, "Listed Only Intern")
+    assert "Found on Greenhouse · Listed on SpeedyApply" in row_text(html, "On List Intern")
+    assert "Listed on SpeedyApply" not in row_text(html, "Backend Intern")
+
+
+def test_new_board_source_names(client, db_path):
+    insert_jobs(db_path, [
+        make_job("smartrecruiters:acme:6", "SR Intern", "Python.", source="smartrecruiters"),
+        make_job("workable:acme:7", "Workable Intern", "SQL.", source="workable"),
+        make_job("lever_eu:acme:8", "EU Intern", "React.", source="lever_eu")])
+    html = client.post("/results", data=results_form()).get_data(as_text=True)
+    assert "Found on SmartRecruiters" in row_text(html, "SR Intern")
+    assert "Found on Workable" in row_text(html, "Workable Intern")
+    assert "Found on Lever" in row_text(html, "EU Intern")

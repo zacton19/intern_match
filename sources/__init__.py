@@ -4,6 +4,8 @@ A normalized job dict has these keys:
     source, company, external_id, title, location, remote (bool),
     description (plain text), apply_url, posted_at (ISO string or None),
     is_intern_hint (bool: the board itself labels the job as an internship)
+and optionally title_only (bool, default False): sources/speedyapply.py sets it for jobs
+built from the SpeedyApply table alone, which have no description.
 """
 
 import html

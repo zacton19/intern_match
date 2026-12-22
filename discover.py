@@ -2,77 +2,44 @@
 
 Usage:  python discover.py      (then run python ingest.py)
 
-The list (a GitHub README, see [discovery] in config.toml) is used ONLY to discover
-companies. We read the apply links in the table under the chosen heading ("Other"), keep the
-ones that point at a Greenhouse, Lever or Ashby board, and turn each into a board slug. Each
-new slug is checked once against its public board API, and the working ones are written to
+The list (a GitHub README, see [discovery] in config.toml) is read here only for company
+board slugs. We read the apply links in the table under the chosen heading ("Other"), keep
+the ones that point at a board with a public API (Greenhouse, Lever / EU Lever, Ashby,
+Workable, SmartRecruiters), and turn each into a board slug. Each new slug is checked once
+against its public board API, and the working ones are written to
 discovered_companies.toml. ingest.py then fetches those boards through the same public APIs
-as the hand-picked companies, so no job data is copied from the list itself.
+as the hand-picked companies. (The remaining rows come in separately as "title only"
+listings, see sources/speedyapply.py.)
 """
 
-import html
-import re
 import tomllib
 from datetime import date
 from pathlib import Path
-from urllib.parse import parse_qs, urlparse
 
-from sources import ashby, get_json, get_text, greenhouse, lever
+from sources import ashby, get_json, get_text, greenhouse, lever, smartrecruiters, workable
+from sources.speedyapply import parse_rows, slug_from_url
 
 ROOT = Path(__file__).parent
 OUTPUT = ROOT / "discovered_companies.toml"
-SOURCES = ["greenhouse", "lever", "ashby"]
-API_URLS = {"greenhouse": greenhouse.URL, "lever": lever.URL, "ashby": ashby.URL}
-
-# Hosts whose first path part is the company's board slug, e.g.
-# https://job-boards.greenhouse.io/{slug}/jobs/123 or https://jobs.lever.co/{slug}/abc-123.
-# jobs.eu.lever.co is left out on purpose: EU Lever boards use a different API host
-# (api.eu.lever.co) that sources/lever.py does not call.
-BOARD_HOSTS = {
-    "job-boards.greenhouse.io": "greenhouse",
-    "boards.greenhouse.io": "greenhouse",
-    "jobs.lever.co": "lever",
-    "jobs.ashbyhq.com": "ashby",
+SOURCES = ["greenhouse", "lever", "lever_eu", "ashby", "workable", "smartrecruiters"]
+# The address checked once per new slug (for SmartRecruiters: the first page of postings).
+API_URLS = {
+    "greenhouse": greenhouse.URL,
+    "lever": lever.URL,
+    "lever_eu": lever.EU_URL,
+    "ashby": ashby.URL,
+    "workable": workable.URL,
+    "smartrecruiters": smartrecruiters.LIST_URL.replace("{offset}", "0"),
 }
-HREF_RE = re.compile(r'href="([^"]+)"')
+
+# Boards whose API gives only the slug, so discover.py writes the list's company name.
+NAMELESS_SOURCES = ("lever", "lever_eu", "ashby")
 
 
 def parse_other_section(markdown, section):
-    """Return (company_name, apply_url) for each row of the table under "### {section}".
-
-    The README marks every table with <!-- TABLE_START --> / <!-- TABLE_END -->, so we take
-    the first such table after the heading. Other sections (FAANG+, Quant) are never read.
-    """
-    lines = markdown.splitlines()
-    start = lines.index(f"### {section}")  # ValueError if the heading is gone: fail loudly
-    table_start = lines.index("<!-- TABLE_START -->", start)
-    table_end = lines.index("<!-- TABLE_END -->", table_start)
-    rows = []
-    for line in lines[table_start + 1:table_end]:
-        cells = line.strip().strip("|").split("|")
-        if len(cells) < 4 or cells[0].strip() in ("Company", "---"):
-            continue  # header and separator rows
-        # Column 1 is <a href="website"><strong>Name</strong></a>; column 4 is the apply link.
-        name = html.unescape(re.sub(r"<[^>]+>", "", cells[0])).strip()
-        link = HREF_RE.search(cells[3])
-        if name and link:
-            rows.append((name, html.unescape(link.group(1))))
-    return rows
-
-
-def slug_from_url(url):
-    """Return (source, slug) for a Greenhouse/Lever/Ashby apply link, or None."""
-    parsed = urlparse(url)
-    source = BOARD_HOSTS.get(parsed.netloc.lower())
-    if not source:
-        return None  # Workday, Workable, iCIMS, ... have no public API we use
-    parts = [part for part in parsed.path.split("/") if part]
-    if source == "greenhouse" and parts[:1] == ["embed"]:
-        # Embedded form: boards.greenhouse.io/embed/job_app?for={slug}&token=123
-        slug = parse_qs(parsed.query).get("for", [""])[0]
-    else:
-        slug = parts[0] if parts else ""
-    return (source, slug) if slug else None
+    """(company_name, apply_url) for each row of the table under "### {section}".
+    The table parsing is shared with the title-only listings in sources/speedyapply.py."""
+    return [(row["company"], row["apply_url"]) for row in parse_rows(markdown, section)]
 
 
 def find_new_companies(rows, configured):
@@ -117,7 +84,8 @@ def render(companies, url, section):
     """Build discovered_companies.toml. Lists are sorted so re-runs give small diffs.
 
     Display names are written for Lever and Ashby only: their APIs give just the slug,
-    while Greenhouse returns the real company name (same rule as config.toml).
+    while Greenhouse, Workable and SmartRecruiters return the real company name (same rule
+    as config.toml).
     """
     lines = [
         f"# Generated by discover.py on {date.today().isoformat()} from",
@@ -132,7 +100,7 @@ def render(companies, url, section):
         slugs = sorted((s for src, s in companies if src == source), key=str.lower)
         lines.append(f"{source} = [" + ", ".join(toml_string(s) for s in slugs) + "]")
     lines += ["", "[company_names]"]
-    named = sorted(((s, n) for (src, s), n in companies.items() if src != "greenhouse"),
+    named = sorted(((s, n) for (src, s), n in companies.items() if src in NAMELESS_SOURCES),
                    key=lambda item: item[0].lower())
     for slug, name in named:
         lines.append(f"{toml_string(slug)} = {toml_string(name)}")
@@ -162,7 +130,7 @@ def main():
     OUTPUT.write_text(text, encoding="utf-8")
 
     print(f"\nRows in section '{section}':           {len(rows)}")
-    print(f"Rows with Greenhouse/Lever/Ashby links: {len(board_rows)}")
+    print(f"Rows with public-API board links:      {len(board_rows)}")
     print(f"Already in config.toml (skipped):      {skipped}")
     print(f"New companies found:                   {len(new)}")
     print(f"Verified:                              {len(verified)}")

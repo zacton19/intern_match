@@ -16,11 +16,12 @@ greenhouse = [
 lever = ["palantir", "spotify", "zoox"]
 ashby = ["ramp", "notion", "openai", "linear", "vanta", "replit"]
 
-# Company discovery (python discover.py). The public SpeedyApply list is used ONLY to find
-# more company board slugs: discover.py reads the apply links in the table under the
-# "### Other" heading, keeps the Greenhouse/Lever/Ashby ones, checks each board's public
-# API and writes discovered_companies.toml, which ingest.py merges with [companies] below.
-# The listings themselves are still fetched from the boards' APIs, never copied from the list.
+# The public SpeedyApply list, table under the "### Other" heading. discover.py reads its
+# apply links, keeps the ones on boards with a public API (Greenhouse, Lever, EU Lever,
+# Ashby, Workable, SmartRecruiters), checks each board's API and writes
+# discovered_companies.toml, which ingest.py merges with [companies] below; those jobs come
+# from the APIs. ingest.py then adds the remaining rows as "title only" jobs (company,
+# title, location, age and apply link from the table, no description).
 [discovery]
 url = "https://raw.githubusercontent.com/speedyapply/2027-SWE-College-Jobs/main/README.md"
 section = "Other"

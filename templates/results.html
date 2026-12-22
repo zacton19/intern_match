@@ -20,7 +20,8 @@
     <div class="job">
       <div>
         <strong>{{ m.job.title }}</strong>
-        <div class="muted">{{ m.job.company }}{% if m.locations %} · {{ m.locations }}{% endif %} · Found on {{ m.job.source | capitalize }}</div>
+        <div class="muted">{{ m.job.company }}{% if m.locations %} · {{ m.locations }}{% endif %} ·
+          {% if m.job.title_only %}Found on the SpeedyApply list (title only){% else %}Found on {{ source_names.get(m.job.source, m.job.source | capitalize) }}{% if m.job.on_list %} · Listed on SpeedyApply{% endif %}{% endif %}</div>
       </div>
       <div class="side">
         <div class="numbers">

@@ -1192,3 +1192,76 @@ def test_pay_evidence_has_method_and_valid_points():
             assert abs(company["median_hourly_usd"] - expected) <= 0.01, company["company"]
         else:
             assert company["median_hourly_usd"] is None, company["company"]
+
+
+# --- Title-only jobs (synthetic rows shaped like the SpeedyApply table) -----
+
+def title_only_job(title="Java Developer Intern", job_id="speedyapply:list:abc123"):
+    return dict(make_job(title=title, job_id=job_id), source="speedyapply", title_only=1,
+                on_list=1)
+
+
+def test_title_only_skill_in_title_is_not_scored(fake_model, conn, skills):
+    # "Java" in the title would otherwise be 1 of 1 job skills = 100%.
+    resume = dict(RESUME, skills=["java", "python"])
+    [result] = matching.score_jobs(resume, [title_only_job()], conn, CONFIG, skills)
+    assert result["skill"] is None
+    assert result["score"] == round(100 * (0.3 * result["bm25"] + 0.4 * result["embedding"]) / 0.7)
+
+
+def test_title_only_embedding_text_adds_company():
+    assert matching.embedding_text(title_only_job()) == "Java Developer Intern\nAcme"
+    assert matching.embedding_text(make_job()) == matching.job_text(make_job())
+
+
+def test_title_only_accessibility_leaves_out_required_skills(skills):
+    resume = {"skills": [], "grad_year": None, "degree": None}
+    access, missing = matching.accessibility({"job": title_only_job()}, resume, CONFIG, skills, NOW)
+    assert missing == []
+    # company 0.9 (unlisted), degree 1.0, grad 0.85, freshness 0.85, openings 0.9; no required skills
+    expected = (0.35 * 0.9 + 0.15 * 1.0 + 0.10 * 0.85 + 0.10 * 0.85 + 0.05 * 0.9) / 0.75
+    assert access == pytest.approx(expected)
+
+
+def test_rank_labels_title_only_jobs(fake_model, conn, skills):
+    insert_jobs(conn, [MATCHING_JOB, title_only_job(title="Software Engineering Intern")])
+    results = {r["job"]["id"]: r for r in matching.rank(RESUME, {}, conn, CONFIG, skills)}
+    assert results["speedyapply:list:abc123"]["labels"][0] == matching.TITLE_ONLY_LABEL
+    assert matching.TITLE_ONLY_LABEL not in results[MATCHING_JOB["id"]]["labels"]
+
+
+def test_title_only_skill_in_title_adds_nothing_beyond_bm25_and_embedding(fake_model, conn, skills):
+    # Having the title's skill (java) or not changes only the skills fields, never the score.
+    job = title_only_job()
+    [with_java] = matching.score_jobs(dict(RESUME, skills=["java"]), [job], conn, CONFIG, skills)
+    [without] = matching.score_jobs(dict(RESUME, skills=["python"]), [job], conn, CONFIG, skills)
+    assert with_java["score"] == without["score"]
+
+
+def test_title_only_required_skills_signal_not_used(skills):
+    # A title-only job naming a skill the resume lacks reports no missing required skills
+    # and gets the same accessibility as one whose title names no skill at all.
+    resume = {"skills": [], "grad_year": None, "degree": None}
+    named = matching.accessibility({"job": title_only_job("Kubernetes Intern")}, resume,
+                                   CONFIG, skills, NOW)
+    plain = matching.accessibility({"job": title_only_job("Software Intern")}, resume,
+                                   CONFIG, skills, NOW)
+    assert named == plain and named[1] == []
+
+
+def test_title_only_job_not_excluded_by_unknowns(fake_model, conn, skills):
+    insert_jobs(conn, [title_only_job(title="Software Engineering Intern")])
+    resume = dict(RESUME, degree="bachelors", grad_year=2027)
+    [result] = matching.rank(resume, {"work_auth": "needs_sponsorship"}, conn, CONFIG, skills)
+    assert result["labels"] == [matching.TITLE_ONLY_LABEL, "work authorization not stated",
+                                "grad date not stated"]
+
+
+def test_title_only_job_cannot_outrank_matching_full_posting(fake_model, conn, skills):
+    twin = dict(title_only_job(title=MATCHING_JOB["title"]), location="Boston, MA")
+    full, title_only = matching.score_jobs(RESUME, [MATCHING_JOB, twin], conn, CONFIG, skills)
+    assert full["score"] > title_only["score"]
+    insert_jobs(conn, [MATCHING_JOB, twin])
+    for sort_by in ("match", "interview"):
+        [shown] = matching.rank(RESUME, {}, conn, CONFIG, skills, sort_by=sort_by)
+        assert shown["job"]["id"] == MATCHING_JOB["id"]  # same company+title: grouped

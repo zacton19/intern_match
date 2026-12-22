@@ -49,7 +49,7 @@ def job_skills(text, skills):
     are hashable and compare equal by pattern and flags, so a different skills list (as in
     tests) can never reuse another list's results, and an edited posting is a new key.
     maxsize bounds memory: each job uses two entries (full text, required part), so 4096
-    holds about 2000 jobs (we have ~540); the least recently used entries go first.
+    holds about 2000 jobs (we have ~1060); the least recently used entries go first.
     """
     return list(_cached_job_skills(text, tuple(skills)))
 
@@ -86,8 +86,25 @@ OPTIONAL_RE = re.compile(r"not required|a plus|beneficial|preferred|nice to have
 
 
 def job_text(job):
-    """Title + description: what we search, embed and look for skills in."""
+    """Title + description: what we search and look for skills in."""
     return f"{job['title']}\n{job['description'] or ''}"
+
+
+TITLE_ONLY_LABEL = "title only: limited info, score is rough"
+
+
+def is_title_only(job):
+    """True for a job built from the SpeedyApply table alone (no description).
+    Jobs written by hand in tests may not have the column, so a missing key means False."""
+    return "title_only" in job.keys() and bool(job["title_only"])
+
+
+def embedding_text(job):
+    """What we embed: job_text, plus the company name for title-only jobs, whose title
+    alone ("Software Intern") says almost nothing about the work."""
+    if is_title_only(job):
+        return f"{job['title']}\n{job['company']}"
+    return job_text(job)
 
 
 def check_work_auth(job, work_auth):
@@ -341,7 +358,7 @@ def job_embeddings(jobs, conn):
     cached = {row["job_id"]: row for row in conn.execute("SELECT * FROM embeddings")}
     vectors, missing = {}, []
     for job in jobs:
-        text = job_text(job)
+        text = embedding_text(job)
         text_hash = hashlib.sha256(text.encode("utf-8")).hexdigest()
         row = cached.get(job["id"])
         if row and row["text_hash"] == text_hash:
@@ -398,6 +415,10 @@ def score_jobs(resume, jobs, conn, config, skills):
     for job, b, e in zip(jobs, bm25, embedding):
         skill, matched, missing = skills_component(resume.get("skills", []),
                                                    job_skills(job_text(job), skills))
+        if is_title_only(job):
+            # A title naming one skill ("Java Intern") is not the job's skill list:
+            # matching it would count as 100% of the job's skills. Don't score it.
+            skill = None
         total = weights["bm25"] * b + weights["embedding"] * e
         if skill is None:
             # Nothing to compare skills against: share the skills weight out between
@@ -591,21 +612,27 @@ def company_basis(company, config):
 def accessibility(result, resume, config, skills, now=None):
     """(accessibility 0-1, missing required skills) for one ranked result.
 
-    A weighted average of the six signals above, weights from config.toml [interview].
+    A weighted average of the six signals above, weights from config.toml [interview]
+    (five for title-only jobs, which have no requirements to check).
     `now` can be passed in so tests don't depend on today's date.
     """
     settings = config["interview"]
     now = now or datetime.now(timezone.utc)
     job = result["job"]
-    required, missing_required = required_skills_signal(job, resume.get("skills", []), skills)
     signals = {
         "company": company_signal(job["company"], config)[0],
         "degree": degree_signal(job, resume.get("degree"), settings),
         "grad_fit": grad_fit_signal(job, resume.get("grad_year"), settings),
-        "required_skills": required,
         "freshness": freshness_signal(job["posted_at"], settings, now),
         "openings": openings_signal(result.get("openings", 1), settings),
     }
+    missing_required = []
+    if not is_title_only(job):
+        # A title-only job has no requirements text. Scoring 1.0 ("names no skills you
+        # lack") would favour it for missing text, so the signal is left out and the
+        # weighted average uses the other five.
+        signals["required_skills"], missing_required = required_skills_signal(
+            job, resume.get("skills", []), skills)
     total = sum(settings[name] * value for name, value in signals.items())
     return total / sum(settings[name] for name in signals), missing_required
 
@@ -625,7 +652,9 @@ def rank(resume, prefs, conn, config, skills, top_n=20, method="combined", sort_
     jobs = open_jobs(conn)
     results = score_jobs(resume, jobs, conn, config, skills)
     labels = {job["id"]: job_labels for job, job_labels in filter_jobs(jobs, resume, prefs)}
-    kept = [{**r, "labels": labels[r["job"]["id"]]} for r in results if r["job"]["id"] in labels]
+    kept = [{**r, "labels": ([TITLE_ONLY_LABEL] if is_title_only(r["job"]) else [])
+                            + labels[r["job"]["id"]]}
+            for r in results if r["job"]["id"] in labels]
     grouped = group_duplicates(sort_results(kept, method))
     settings = config["interview"]
     now = now or datetime.now(timezone.utc)

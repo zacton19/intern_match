@@ -3,10 +3,12 @@ like the SpeedyApply README tables). get_text and verify are replaced, so nothin
 the network, and main() writes only into pytest's tmp_path."""
 
 import tomllib
+from datetime import datetime, timezone
 
 import pytest
 
 import discover
+from sources import speedyapply
 from discover import find_new_companies, parse_other_section, render, slug_from_url, toml_string
 
 
@@ -61,15 +63,18 @@ def test_parse_missing_heading_raises():
     ("https://boards.greenhouse.io/embed/job_app?for=acme&token=123", ("greenhouse", "acme")),
     ("https://jobs.lever.co/acme/0a1b2c3d-uuid", ("lever", "acme")),
     ("https://jobs.ashbyhq.com/acme/0a1b2c3d-uuid", ("ashby", "acme")),
+    ("https://jobs.eu.lever.co/acme/0a1b2c3d", ("lever_eu", "acme")),
+    ("https://apply.workable.com/acme/j/123/", ("workable", "acme")),
+    ("https://jobs.smartrecruiters.com/AcmeInc/744-swe-intern?oga=true",
+     ("smartrecruiters", "AcmeInc")),
 ])
 def test_slug_from_board_links(url, expected):
     assert slug_from_url(url) == expected
 
 
 @pytest.mark.parametrize("url", [
-    "https://jobs.eu.lever.co/acme/0a1b2c3d",            # EU Lever: different API host
     "https://acme.wd5.myworkdayjobs.com/en-US/careers/job/1",
-    "https://apply.workable.com/acme/j/123/",
+    "https://acme.icims.com/jobs/1/job",
     "not a url",
     "https://jobs.lever.co/",                           # no slug
     "https://boards.greenhouse.io/embed/job_app?token=1",  # embed without for=
@@ -104,7 +109,8 @@ def test_render_parses_with_sorted_lists_and_names_only_for_lever_ashby():
                  ("lever", "b-co"): 'B "Quoted" Co', ("ashby", "a-co"): "A\\Co"}
     data = tomllib.loads(render(companies, "https://example.com/list.md", "Other"))
     assert data["companies"] == {"greenhouse": ["Alpha", "zeta"], "lever": ["b-co"],
-                                 "ashby": ["a-co"]}
+                                 "lever_eu": [], "ashby": ["a-co"], "workable": [],
+                                 "smartrecruiters": []}
     assert data["company_names"] == {"b-co": 'B "Quoted" Co', "a-co": "A\\Co"}
 
 
@@ -124,9 +130,60 @@ def test_main_writes_only_verified_boards_to_given_path(tmp_path, monkeypatch, c
     discover.main()
 
     data = tomllib.loads(output.read_text(encoding="utf-8"))
-    assert data["companies"] == {"greenhouse": ["acme"], "lever": [], "ashby": []}
+    assert data["companies"] == {"greenhouse": ["acme"], "lever": [], "lever_eu": [],
+                                 "ashby": [], "workable": [], "smartrecruiters": []}
     assert data["company_names"] == {}
     out = capsys.readouterr().out
     assert "FAILED" in out and "zedlabs" in out
     assert "Verified:                              1" in out
     assert "Failed:                                1" in out
+
+
+# --- sources/speedyapply.py: rows, job ids, title-only jobs -----------------
+
+AGE_MARKDOWN = "\n".join(["### Other", "<!-- TABLE_START -->",
+                          "| Company | Position | Location | Posting | Age |",
+                          "|---|---|---|---|---|",
+                          row("Acme", "https://job-boards.greenhouse.io/acme/jobs/1") + " 3d |",
+                          row("Wd Co", "https://x.wd1.myworkdayjobs.com/a/job/1") + " 2w |",
+                          "<!-- TABLE_END -->"])
+NOW = datetime(2026, 12, 22, tzinfo=timezone.utc)
+
+
+def test_parse_rows_reads_all_columns():
+    first = speedyapply.parse_rows(AGE_MARKDOWN, "Other")[0]
+    assert first == {"company": "Acme", "title": "SWE Intern", "location": "NYC",
+                     "apply_url": "https://job-boards.greenhouse.io/acme/jobs/1", "age": "3d"}
+
+
+@pytest.mark.parametrize("age, expected", [
+    ("3d", "2026-12-19T00:00:00+00:00"), ("12h", "2026-12-21T12:00:00+00:00"),
+    ("1w", "2026-12-15T00:00:00+00:00"), ("1mo", "2026-11-22T00:00:00+00:00"),
+    ("", None), ("new", None)])
+def test_posted_at_from_age(age, expected):
+    assert speedyapply.posted_at_from_age(age, NOW) == expected
+
+
+@pytest.mark.parametrize("url, expected", [
+    ("https://job-boards.greenhouse.io/acme/jobs/123?gh_jid=123", "greenhouse:acme:123"),
+    ("https://boards.greenhouse.io/embed/job_app?for=acme&token=55", "greenhouse:acme:55"),
+    ("https://jobs.lever.co/acme/abc-123/apply", "lever:acme:abc-123"),
+    ("https://jobs.eu.lever.co/acme/abc-123", "lever_eu:acme:abc-123"),
+    ("https://jobs.ashbyhq.com/acme/uuid-1/application", "ashby:acme:uuid-1"),
+    ("https://apply.workable.com/acme/j/ABC123/", "workable:acme:ABC123"),
+    ("https://jobs.smartrecruiters.com/Acme/744-swe-intern?oga=true", "smartrecruiters:Acme:744"),
+    ("https://jobs.lever.co/acme", None),
+    ("https://x.wd1.myworkdayjobs.com/a/job/1", None),
+])
+def test_job_id_from_url(url, expected):
+    assert speedyapply.job_id_from_url(url) == expected
+
+
+def test_title_only_jobs_skip_covered_boards_only():
+    rows = speedyapply.parse_rows(AGE_MARKDOWN, "Other")
+    assert [j["company"] for j in speedyapply.title_only_jobs(rows, set(), NOW)] == ["Acme", "Wd Co"]
+    [job] = speedyapply.title_only_jobs(rows, {("greenhouse", "acme")}, NOW)
+    assert job["company"] == "Wd Co" and job["description"] == "" and job["title_only"]
+    assert job["posted_at"] == "2026-12-08T00:00:00+00:00"
+    # Same link -> same id on every run.
+    assert job["external_id"] == speedyapply.title_only_jobs(rows, set(), NOW)[1]["external_id"]

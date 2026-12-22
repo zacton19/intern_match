@@ -1,6 +1,6 @@
 # Intern Match
 
-Intern Match is a small Flask app that matches a student's resume to open computer science internships. You upload a resume PDF. The app parses it in memory and shows a review page. On that page you can correct the skills, graduation date, highest degree, experience and projects it found, add a location preference and your US work authorization, and choose whether to rank by best match or by interview chance. It then removes internships that clearly conflict with your details and scores the rest from 0 to 100. All the internships that pass are ranked once per search. You see the top 20 first, highest first, each with where it was found and an apply link, and a "View more" button shows 20 more at a time. The optional interview chance ranking is an estimate from company difficulty and posting signals, not a probability (see below). The scores are deliberately brutally honest. They use fixed anchors and are never rescaled for each search, so a weak match scores low even when it is the best one available. The internships come only from the public Greenhouse, Lever and Ashby job board APIs. Besides a hand-picked company list, `discover.py` finds more companies from the public SpeedyApply internship list on GitHub; their jobs are still fetched from those same APIs.
+Intern Match is a small Flask app that matches a student's resume to open computer science internships. You upload a resume PDF. The app parses it in memory and shows a review page. On that page you can correct the skills, graduation date, highest degree, experience and projects it found, add a location preference and your US work authorization, and choose whether to rank by best match or by interview chance. It then removes internships that clearly conflict with your details and scores the rest from 0 to 100. All the internships that pass are ranked once per search. You see the top 20 first, highest first, each with where it was found and an apply link, and a "View more" button shows 20 more at a time. The optional interview chance ranking is an estimate from company difficulty and posting signals, not a probability (see below). The scores are deliberately brutally honest. They use fixed anchors and are never rescaled for each search, so a weak match scores low even when it is the best one available. Full job postings come only from public job board APIs (Greenhouse, Lever, Ashby, Workable and SmartRecruiters). Besides a hand-picked company list, `discover.py` finds more companies from the public SpeedyApply internship list on GitHub, and their jobs are fetched from those same APIs. Every other internship on that list (Workday, iCIMS, company career sites, ...) is shown as a "title only" listing: just the company, title, location, age and apply link from the list, clearly labelled, with a rough score.
 
 ## Setup
 
@@ -30,8 +30,8 @@ python app.py
 
 Then open http://127.0.0.1:5000.
 
-- `python discover.py` (optional; its output `discovered_companies.toml` is already committed) refreshes the list of discovered companies. It reads the apply links in the "Other" table of the SpeedyApply list, keeps the Greenhouse, Lever and Ashby boards that are not already in `config.toml`, checks each board's public API once, and writes the working board slugs to `discovered_companies.toml`. It prints the boards that failed and a summary.
-- `python ingest.py` fetches postings for the companies in `config.toml` plus `discovered_companies.toml` and writes them to `data/jobs.db`. Run it again whenever you want fresh data. It prints one line per company board.
+- `python discover.py` (optional; its output `discovered_companies.toml` is already committed) refreshes the list of discovered companies. It reads the apply links in the "Other" table of the SpeedyApply list, keeps the Greenhouse, Lever, EU Lever, Ashby, Workable and SmartRecruiters boards that are not already in `config.toml`, checks each board's public API once, and writes the working board slugs to `discovered_companies.toml`. It prints the boards that failed and a summary.
+- `python ingest.py` fetches postings for the companies in `config.toml` plus `discovered_companies.toml` and writes them to `data/jobs.db`, then adds the list's remaining rows as title-only jobs and marks which jobs are on the list. Run it again whenever you want fresh data. It prints one line per company board and a summary of the list (rows, rows covered by an API board, title-only jobs saved, rows skipped by the CS filter or as duplicates). An existing `data/jobs.db` from an older version gets the new `title_only` and `on_list` columns automatically.
 - The first search (or the first `label.py` run) downloads the `all-MiniLM-L6-v2` sentence-transformers model, about 90 MB. Later runs use the local copy. The first search also embeds every job once. Those vectors are cached in the database, and each job's skills are cached in memory, so later searches are quick.
 
 ## Evaluation tools and tests
@@ -55,18 +55,22 @@ pytest
 
 ```
   SpeedyApply list ("Other" table) --> discover.py: apply links -> board slugs,
-                                        checked once against each public API
-                                                    |
-  config.toml (hand-picked companies)     discovered_companies.toml
+          |                             checked once against each public API
           |                                         |
-          +--------------------+--------------------+
-                               |
-                               v
-  Greenhouse / Lever / Ashby public APIs
-          |   sources/*.py: fetch + normalize
-          v
-  ingest.py: merge company lists, keep CS internships, dedupe across boards,
-             mark closed jobs
+          |  config.toml (hand-picked companies)     discovered_companies.toml
+          |          |                                         |
+          |          +--------------------+--------------------+
+          |                               |
+          |                               v
+          |  Greenhouse / Lever (US + EU) / Ashby / Workable / SmartRecruiters public APIs
+          |          |   sources/*.py: fetch + normalize
+          |          v
+          |  ingest.py 1: merge company lists, keep CS internships, dedupe across boards,
+          |               mark closed jobs
+          |          |
+          +--------> ingest.py 2 (after all API boards): rows on boards NOT fetched above ->
+                     sources/speedyapply.py title-only jobs (no description) -> same CS
+                     filter + dedupe (API data wins) + closing; then set on_list per job
           |
           v
   SQLite data/jobs.db  -- jobs table, embeddings table (vector cache)
@@ -102,13 +106,14 @@ pytest
 | File | Responsibility |
 |---|---|
 | `config.toml` | Database path, hand-picked company board slugs per job board, discovery source, display names for Lever/Ashby slugs, ranking weights, calibration anchors, interview chance settings, company difficulty ratings (`[selectivity]`) |
-| `discover.py` | Finds more companies: parses the SpeedyApply "Other" table, turns Greenhouse/Lever/Ashby apply links into board slugs, verifies them, writes `discovered_companies.toml` |
+| `discover.py` | Finds more companies: parses the SpeedyApply "Other" table, turns apply links on boards with a public API into board slugs, verifies them, writes `discovered_companies.toml` |
 | `discovered_companies.toml` | Generated by `discover.py` (do not edit by hand): discovered board slugs per job board and Lever/Ashby display names from the list |
 | `skills.toml` | Skills list: canonical name to synonyms, plus case-sensitive short names (Go, R, C) |
-| `db.py` | Creates the `jobs` and `embeddings` tables; `open_jobs()` |
+| `db.py` | Creates the `jobs` and `embeddings` tables (and adds columns missing from an older file); `open_jobs()` |
 | `sources/__init__.py` | Shared HTTP GET for JSON and text (stdlib `urllib`) and HTML-to-text |
-| `sources/greenhouse.py`, `lever.py`, `ashby.py` | Fetch one company's board and normalize each posting into the same dict |
-| `ingest.py` | Merging hand-picked and discovered companies, CS-internship title filter, company display names, cross-board dedupe, upsert, marking closed jobs |
+| `sources/greenhouse.py`, `lever.py` (US and EU), `ashby.py`, `workable.py`, `smartrecruiters.py` | Fetch one company's board and normalize each posting into the same dict |
+| `sources/speedyapply.py` | Parses the SpeedyApply tables (shared with `discover.py`), maps apply links to board slugs and job ids, builds title-only jobs |
+| `ingest.py` | Merging hand-picked and discovered companies, CS-internship title filter, company display names, cross-board dedupe, upsert, marking closed jobs, title-only listings, the `on_list` marker |
 | `resume_parser.py` | PDF text (PyMuPDF), skills, sections, graduation date, highest degree |
 | `matching.py` | The three scoring signals, embedding cache, combining, filters, interview chance index, ranking |
 | `app.py` | Flask routes, upload checks, review form handling |
@@ -241,7 +246,11 @@ A rating with no `[selectivity.basis]` or `[selectivity.sources]` entry is shown
 - **Company difficulty is the largest interview signal, rated from intern pay.** How competitive a company is matters more for getting an interview than anything a posting says, so the `company` signal has the largest weight (0.35). Published selectivity figures barely exist (2 of the 100 companies most often listed in the SpeedyApply list), so the other ratings use median intern pay as a proxy: it is public for most companies and higher pay draws more applicants. Each rating is labelled on the results page with what it rests on ("sourced", "intern pay ~$X/hr, n data points" or "your rating"), and every pay point is in `docs/company_pay_evidence.json`. Unrated companies get a value slightly easier than any rated tier. Listing counts were not used as a proxy because posting a lot says nothing about selectivity.
 - **The interview chance index multiplies, it doesn't add.** A poor match can't become a top "interview chance" just because the posting is new or lists many cities: accessibility can only scale the match score down, and the only upward adjustment is the new-posting boost, a 10% multiplier (capped at 100) for postings under 3 days old, so a 30 can become at most 33. It is computed after same-posting grouping, so the openings signal sees every city of a posting, and the list is re-sorted only after that. Filtering and the match score are unchanged, and `label.py` and `evaluate.py` still evaluate the match ranking only.
 - **Location is a plain substring match.** "New York" matches "New York, NY (HQ)", but "NYC" does not match "New York", and the review page says so. A remote job is kept when "Remote is fine" is ticked. Jobs with an empty or vague location (for example "In-Office" or "Hybrid") are kept and labelled "location unclear". An alias table would catch more cases, but it would be another thing to maintain and explain.
-- **The SpeedyApply list is used only to discover companies.** The list's rows have no job descriptions, and scoring needs the full text, so copying its rows would not work. Fetching each discovered company's board from the public Greenhouse/Lever/Ashby API also keeps the rule that job data comes only from those APIs. `discover.py` reads only the "Other" table (not FAANG+ or Quant), and only the apply link of each row: a link such as `job-boards.greenhouse.io/{slug}/jobs/123`, `boards.greenhouse.io/{slug}/...` (or `boards.greenhouse.io/embed/job_app?for={slug}`), `jobs.lever.co/{slug}/...` or `jobs.ashbyhq.com/{slug}/...` gives the board slug. Slugs are compared case-insensitively, ones already in `config.toml` are skipped, and each new one is kept only if its board API answers. The company name from the list becomes the display name for Lever and Ashby boards, whose APIs give only the slug; `config.toml` wins if both name a slug. The trade-offs: companies on other systems (Workday, Workable, iCIMS, ... about two thirds of the rows) are skipped, as are EU Lever boards (`jobs.eu.lever.co`, a different API host). And ingestion takes each discovered company's whole board through the same CS-internship title filter, not only the role the list mentions, so it can find internships the list doesn't have and can miss a listed role whose title the filter rejects.
+- **The SpeedyApply list: APIs first, title-only for the rest, never scraping.** `discover.py` and `ingest.py` read only the "Other" table of the list (not FAANG+ or Quant).
+  - *Rows on a board with a public API get full data from that API.* The apply link gives the board: `job-boards.greenhouse.io/{slug}/jobs/123`, `boards.greenhouse.io/{slug}/...` (or `boards.greenhouse.io/embed/job_app?for={slug}`), `jobs.lever.co/{slug}/...`, `jobs.eu.lever.co/{slug}/...`, `jobs.ashbyhq.com/{slug}/...`, `apply.workable.com/{slug}/j/{shortcode}` or `jobs.smartrecruiters.com/{company}/{id}-...`. Slugs are compared case-insensitively, ones already in `config.toml` are skipped, and each new one is kept only if its board API answers. The company name from the list becomes the display name for Lever and Ashby boards, whose APIs give only the slug; `config.toml` wins if both name a slug. Ingestion takes each such company's whole board through the same CS-internship title filter, not only the role the list mentions, so it can find internships the list doesn't have, and a listed role whose title the filter rejects (for example "Manufacturing Software Engineering Intern") is not shown.
+  - *Every other row becomes a "title only" job.* About two thirds of the rows link to Workday, iCIMS, Oracle, ADP or a company's own site. None of these offers an official public job API we can use, and scraping them is against this project's rules (and brittle). So these rows are stored with only what the table says: company, title, location, apply link, and a posting date worked out from the Age column ("3d" means 3 days before the ingest run; "h", "w" and "mo" are understood too, anything else gives no date). Their id is a short hash of the apply link, so it stays the same between runs, and rows that leave the table are closed like any other job. They go through the same CS title filter and the same company + title + location dedupe, and they are ingested after every API board so that an API copy of the same job always wins. A row on a board with an API that could not be fetched this run also comes in as title-only, so a failing board doesn't hide its listings.
+  - *Marking and scoring.* Title-only jobs show "Found on the SpeedyApply list (title only)" and the label "title only: limited info, score is rough". API jobs whose job id appears in one of the list's apply links show "· Listed on SpeedyApply" (the `on_list` column, recomputed on every ingest run). Title-only jobs are scored with what exists: BM25 over the title (the median floor in `bm25_component` keeps a short text from earning full keyword marks), and an embedding of the title plus the company name. The skills component is left out for them, because a title that names one skill ("Java Developer Intern") would otherwise count as matching 100% of the job's skills; in a check with a made-up SWE resume that alone put title-only jobs at the top of their group with scores up to 56. The required-skills signal is also left out of their interview chance (the other five signals are averaged), instead of scoring them 1.0 for "names no skill you lack". Degree, graduation and work-authorization checks find nothing in an empty description, so they report "not stated" exactly as for any posting that doesn't say; nothing is excluded or boosted because the text is missing. A degree named in the title ("PhD Intern") still counts, since the title is real data. On the December 2026 data (1059 open internships, 322 of them title-only) a made-up SWE resume, never saved, gave title-only jobs a median match score of 27 (max 45) against 32 (max 74) for full postings, and none of them reached its top 20.
+  - *Trade-off.* A title-only job can't be checked for sponsorship, clearance or graduation-year rules, and its score is rough, so the student has to read the posting before applying. Leaving these rows out would hide most of the list; showing them with a clear label is the honest middle.
 - **Closed jobs are marked, not deleted.** Each ingest run marks a company's jobs that are no longer listed as `is_open = 0`, which keeps their history (`first_seen`, `last_seen`) and keeps any hand labels pointing at real rows. If a fetch fails (network error, changed API), that company is skipped and none of its jobs are closed. A temporary outage should not look like every posting disappearing.
 - **Deduplication at two levels.** At ingest time, the same company, title and location (after lower-casing and stripping punctuation) counts as one job, even when it is posted on two boards. At display time, results with the same company and title, such as one internship posted separately for several cities, are collapsed into one row that lists all the locations and keeps the best score.
 - **Embedding cache keyed by a text hash.** Embedding about a hundred long postings on every search would be slow. Each job's vector is stored in the `embeddings` table with the SHA-256 of the exact text that was embedded. A vector is recomputed only when that text changes, for example when a posting is edited.
@@ -266,6 +275,8 @@ A rating with no `[selectivity.basis]` or `[selectivity.sources]` entry is shown
 - Parsing is rule-based and tuned to common US resume layouts. Unusual headings, multi-column PDFs or scanned resumes will parse poorly, and the review page is the fallback.
 - Requirement detection (sponsorship, clearance, graduation years) uses regex over English phrasing and will miss unusual wording. Missed requirements show up as "not stated" labels rather than exclusions.
 - Location matching has no aliases ("NYC", "SF", "Bay Area").
+- Title-only listings (from the SpeedyApply table) have no description, so their filters can't check sponsorship, clearance or graduation years, and their score uses only the title and company name. They tend to score lower than full postings; that reflects missing information, not a worse fit. Their posting date comes from the table's Age column and is only as accurate as that.
+- SmartRecruiters boards of very large employers are big (Bosch Group has about 5000 postings, so about 50 list requests per run) and include internships worldwide; location preferences are the way to narrow them down.
 - The company list is hand-picked in `config.toml`, plus the companies `discover.py` finds in the SpeedyApply list. Lever and Ashby return no company name, so their companies are shown as the capitalised board slug ("zoox" becomes "Zoox") unless `[company_names]` in `config.toml` gives a display name (for example `openai = "OpenAI"`). A new slug that capitalises badly needs an entry there. Discovered Lever and Ashby boards get their name from the list instead.
 - The CS-internship filter is based on job titles only. Titles with words for other kinds of engineering ("Hardware", "Mechanical", "Industrial", "Process", "Aerospace", "Supply Chain Engineer", ...) are dropped. "Quality", "Field" and a plain "Supply Chain" are deliberately not on the list: in the December 2026 data they appear in real software roles ("Software Quality Engineer", a Field Test Engineer role asking for a CS degree, a Supply Chain Tooling role writing Python and SQL). So a few non-CS roles still get through, and an excluded word can wrongly drop a software role such as a hypothetical "Aerospace Software Engineer Intern".
 - There is no scheduled ingestion. Run `discover.py` and `ingest.py` manually to refresh the data.
@@ -273,6 +284,17 @@ A rating with no `[selectivity.basis]` or `[selectivity.sources]` entry is shown
 
 ## Data sources
 
-Job data comes only from the public, unauthenticated job board APIs of Greenhouse (`boards-api.greenhouse.io/v1/boards/{company}/jobs`), Lever (`api.lever.co/v0/postings/{company}`) and Ashby (`api.ashbyhq.com/posting-api/job-board/{company}`), for the companies listed in `config.toml` and `discovered_companies.toml`. No site is scraped, and no LinkedIn, Indeed or other aggregator data is used.
+Full job postings come only from public, unauthenticated job board APIs (all checked December 2026):
 
-Company list discovered from the SpeedyApply [2027-SWE-College-Jobs](https://github.com/speedyapply/2027-SWE-College-Jobs) list on GitHub ("Other" section); listings are fetched from the companies' public job board APIs, not copied from the list. `discover.py` downloads the list's README from `raw.githubusercontent.com`, a plain file download, and reads only the board links from it.
+| Board | Endpoint |
+|---|---|
+| Greenhouse | `boards-api.greenhouse.io/v1/boards/{company}/jobs?content=true` |
+| Lever | `api.lever.co/v0/postings/{company}?mode=json` |
+| Lever (EU boards, `jobs.eu.lever.co` links) | `api.eu.lever.co/v0/postings/{company}?mode=json` (source `lever_eu`) |
+| Ashby | `api.ashbyhq.com/posting-api/job-board/{company}` |
+| Workable | `apply.workable.com/api/v1/widget/accounts/{company}?details=true` (Workable's public job widget endpoint; includes descriptions) |
+| SmartRecruiters | `api.smartrecruiters.com/v1/companies/{company}/postings` (list, 100 per page) and `.../postings/{id}` (description; requested only for postings whose title passes the CS-internship filter) |
+
+These are used for the companies in `config.toml` and `discovered_companies.toml`. No site is scraped, and no LinkedIn, Indeed or other aggregator data is used.
+
+Internship list: [SpeedyApply 2027-SWE-College-Jobs](https://github.com/speedyapply/2027-SWE-College-Jobs) on GitHub, "Other" section. Thanks to the SpeedyApply project for maintaining it. The README is downloaded from `raw.githubusercontent.com` (a plain file download). Its apply links are used to discover company boards, and its rows that no public API covers are shown as title-only listings with only the company, title, location, age and apply link from the table. Their apply links are never opened by this app.
