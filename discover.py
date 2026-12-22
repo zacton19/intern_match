@@ -1,0 +1,174 @@
+"""Find more companies to ingest from the public SpeedyApply internship list.
+
+Usage:  python discover.py      (then run python ingest.py)
+
+The list (a GitHub README, see [discovery] in config.toml) is used ONLY to discover
+companies. We read the apply links in the table under the chosen heading ("Other"), keep the
+ones that point at a Greenhouse, Lever or Ashby board, and turn each into a board slug. Each
+new slug is checked once against its public board API, and the working ones are written to
+discovered_companies.toml. ingest.py then fetches those boards through the same public APIs
+as the hand-picked companies, so no job data is copied from the list itself.
+"""
+
+import html
+import re
+import tomllib
+from datetime import date
+from pathlib import Path
+from urllib.parse import parse_qs, urlparse
+
+from sources import ashby, get_json, get_text, greenhouse, lever
+
+ROOT = Path(__file__).parent
+OUTPUT = ROOT / "discovered_companies.toml"
+SOURCES = ["greenhouse", "lever", "ashby"]
+API_URLS = {"greenhouse": greenhouse.URL, "lever": lever.URL, "ashby": ashby.URL}
+
+# Hosts whose first path part is the company's board slug, e.g.
+# https://job-boards.greenhouse.io/{slug}/jobs/123 or https://jobs.lever.co/{slug}/abc-123.
+# jobs.eu.lever.co is left out on purpose: EU Lever boards use a different API host
+# (api.eu.lever.co) that sources/lever.py does not call.
+BOARD_HOSTS = {
+    "job-boards.greenhouse.io": "greenhouse",
+    "boards.greenhouse.io": "greenhouse",
+    "jobs.lever.co": "lever",
+    "jobs.ashbyhq.com": "ashby",
+}
+HREF_RE = re.compile(r'href="([^"]+)"')
+
+
+def parse_other_section(markdown, section):
+    """Return (company_name, apply_url) for each row of the table under "### {section}".
+
+    The README marks every table with <!-- TABLE_START --> / <!-- TABLE_END -->, so we take
+    the first such table after the heading. Other sections (FAANG+, Quant) are never read.
+    """
+    lines = markdown.splitlines()
+    start = lines.index(f"### {section}")  # ValueError if the heading is gone: fail loudly
+    table_start = lines.index("<!-- TABLE_START -->", start)
+    table_end = lines.index("<!-- TABLE_END -->", table_start)
+    rows = []
+    for line in lines[table_start + 1:table_end]:
+        cells = line.strip().strip("|").split("|")
+        if len(cells) < 4 or cells[0].strip() in ("Company", "---"):
+            continue  # header and separator rows
+        # Column 1 is <a href="website"><strong>Name</strong></a>; column 4 is the apply link.
+        name = html.unescape(re.sub(r"<[^>]+>", "", cells[0])).strip()
+        link = HREF_RE.search(cells[3])
+        if name and link:
+            rows.append((name, html.unescape(link.group(1))))
+    return rows
+
+
+def slug_from_url(url):
+    """Return (source, slug) for a Greenhouse/Lever/Ashby apply link, or None."""
+    parsed = urlparse(url)
+    source = BOARD_HOSTS.get(parsed.netloc.lower())
+    if not source:
+        return None  # Workday, Workable, iCIMS, ... have no public API we use
+    parts = [part for part in parsed.path.split("/") if part]
+    if source == "greenhouse" and parts[:1] == ["embed"]:
+        # Embedded form: boards.greenhouse.io/embed/job_app?for={slug}&token=123
+        slug = parse_qs(parsed.query).get("for", [""])[0]
+    else:
+        slug = parts[0] if parts else ""
+    return (source, slug) if slug else None
+
+
+def find_new_companies(rows, configured):
+    """Unique (source, slug) -> company name, skipping slugs already in config.toml.
+
+    Slugs are compared case-insensitively; the first spelling seen is kept.
+    Returns (new, skipped) where skipped counts unique boards that were already configured.
+    """
+    known = {(source, slug.lower()) for source, slugs in configured.items() for slug in slugs}
+    new, seen, skipped = {}, set(), 0
+    for name, url in rows:
+        board = slug_from_url(url)
+        if not board:
+            continue
+        source, slug = board
+        key = (source, slug.lower())
+        if key in seen:
+            continue
+        seen.add(key)
+        if key in known:
+            skipped += 1
+        else:
+            new[(source, slug)] = name
+    return new, skipped
+
+
+def verify(source, slug):
+    """A slug is kept only if its public board API answers. Returns None or the error."""
+    try:
+        get_json(API_URLS[source].format(company=slug))
+        return None
+    except Exception as error:
+        return error
+
+
+def toml_string(text):
+    """A TOML basic string: escape backslashes and quotes (tomllib can read but not write)."""
+    return '"' + text.replace("\\", "\\\\").replace('"', '\\"') + '"'
+
+
+def render(companies, url, section):
+    """Build discovered_companies.toml. Lists are sorted so re-runs give small diffs.
+
+    Display names are written for Lever and Ashby only: their APIs give just the slug,
+    while Greenhouse returns the real company name (same rule as config.toml).
+    """
+    lines = [
+        f"# Generated by discover.py on {date.today().isoformat()} from",
+        f"# {url} (section \"{section}\").",
+        "# Company board slugs only; ingest.py fetches the jobs from the public APIs.",
+        "# Re-run python discover.py to refresh. Do not edit by hand: put hand-picked",
+        "# companies and name fixes in config.toml, which wins over this file.",
+        "",
+        "[companies]",
+    ]
+    for source in SOURCES:
+        slugs = sorted((s for src, s in companies if src == source), key=str.lower)
+        lines.append(f"{source} = [" + ", ".join(toml_string(s) for s in slugs) + "]")
+    lines += ["", "[company_names]"]
+    named = sorted(((s, n) for (src, s), n in companies.items() if src != "greenhouse"),
+                   key=lambda item: item[0].lower())
+    for slug, name in named:
+        lines.append(f"{toml_string(slug)} = {toml_string(name)}")
+    return "\n".join(lines) + "\n"
+
+
+def main():
+    with open(ROOT / "config.toml", "rb") as f:
+        config = tomllib.load(f)
+    url, section = config["discovery"]["url"], config["discovery"]["section"]
+
+    rows = parse_other_section(get_text(url), section)
+    board_rows = [row for row in rows if slug_from_url(row[1])]
+    new, skipped = find_new_companies(rows, config["companies"])
+
+    verified, failed = {}, []
+    for (source, slug), name in sorted(new.items()):
+        error = verify(source, slug)
+        if error is None:
+            verified[(source, slug)] = name
+        else:
+            failed.append((source, slug))
+            print(f"FAILED  {source:10} {slug:30} {error}")
+
+    text = render(verified, url, section)
+    tomllib.loads(text)  # never write a file that ingest.py could not read
+    OUTPUT.write_text(text, encoding="utf-8")
+
+    print(f"\nRows in section '{section}':           {len(rows)}")
+    print(f"Rows with Greenhouse/Lever/Ashby links: {len(board_rows)}")
+    print(f"Already in config.toml (skipped):      {skipped}")
+    print(f"New companies found:                   {len(new)}")
+    print(f"Verified:                              {len(verified)}")
+    print(f"Failed:                                {len(failed)}")
+    print(f"Wrote {OUTPUT.name}")
+
+
+if __name__ == "__main__":
+    main()

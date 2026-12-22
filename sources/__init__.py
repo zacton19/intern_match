@@ -21,6 +21,13 @@ def get_json(url, timeout=30):
         return json.load(response)
 
 
+def get_text(url, timeout=30):
+    """GET a URL and return the body as text (used by discover.py for a Markdown file)."""
+    request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+    with urllib.request.urlopen(request, timeout=timeout) as response:
+        return response.read().decode("utf-8")
+
+
 def html_to_text(raw):
     """Turn an HTML job description into plain text."""
     if not raw:

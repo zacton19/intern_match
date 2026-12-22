@@ -1,6 +1,8 @@
 """Ingestion tests. They use small hand-written API payloads (shaped like the real
 responses checked in December 2026) so no network access is needed."""
 
+import pytest
+
 import ingest
 import db
 from sources import ashby, greenhouse, html_to_text, lever
@@ -126,3 +128,54 @@ def test_mark_closed_treats_underscore_in_slug_literally(tmp_path):
 
     assert ingest.mark_closed(conn, "greenhouse", "a_b", still_open_ids=[]) == 1
     assert [job["id"] for job in db.open_jobs(conn)] == ["greenhouse:axb:2"]
+
+
+# --- Merging config.toml with discovered_companies.toml (synthetic files in tmp_path) ---
+
+MERGE_CONFIG = {"companies": {"greenhouse": ["acme"], "lever": ["zoox"]},
+                "company_names": {"zoox": "Zoox Inc"}}
+
+
+def write_discovered(tmp_path):
+    path = tmp_path / "discovered_companies.toml"
+    path.write_text('[companies]\ngreenhouse = ["ACME", "beta"]\nlever = ["zoox", "yak"]\n'
+                    'ashby = ["newco"]\n[company_names]\nzoox = "Wrong"\nyak = "Yak Co"\n',
+                    encoding="utf-8")
+    return path
+
+
+def test_load_companies_puts_config_slugs_first_and_drops_duplicates(tmp_path):
+    companies, _ = ingest.load_companies(MERGE_CONFIG, write_discovered(tmp_path))
+    assert companies == {"greenhouse": ["acme", "beta"], "lever": ["zoox", "yak"],
+                         "ashby": ["newco"]}
+
+
+def test_load_companies_config_names_win(tmp_path):
+    _, names = ingest.load_companies(MERGE_CONFIG, write_discovered(tmp_path))
+    assert names == {"zoox": "Zoox Inc", "yak": "Yak Co"}
+
+
+def test_load_companies_without_discovered_file_uses_config_only(tmp_path):
+    companies, names = ingest.load_companies(MERGE_CONFIG, tmp_path / "missing.toml")
+    assert companies == MERGE_CONFIG["companies"]
+    assert names == MERGE_CONFIG["company_names"]
+
+
+def test_load_companies_does_not_change_config(tmp_path):
+    ingest.load_companies(MERGE_CONFIG, write_discovered(tmp_path))
+    assert MERGE_CONFIG["companies"] == {"greenhouse": ["acme"], "lever": ["zoox"]}
+
+
+@pytest.mark.parametrize("title", ["2027 Industrial Engineer Intern",
+                                   "Process Engineering Intern",
+                                   "Supply Chain Engineer Internship"])
+def test_exclude_re_drops_other_engineering(title):
+    assert ingest.EXCLUDE_RE.search(title)
+
+
+@pytest.mark.parametrize("title", ["Natural Language Processing Intern",
+                                   "Software Quality Engineer Intern",
+                                   "Field Test Engineer Intern",
+                                   "Supply Chain Tooling Engineer Intern"])
+def test_exclude_re_keeps_software_roles(title):
+    assert not ingest.EXCLUDE_RE.search(title)

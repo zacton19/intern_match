@@ -800,3 +800,86 @@ def test_match_sort_ignores_boost(fake_model, conn, skills):
     assert scores == sorted(scores, reverse=True)
     ids = [r["job"]["id"] for r in results]
     assert ids.index(OLD_JOB["id"]) < ids.index(NEW_JOB["id"])  # better match stays first
+
+
+# --- BM25 own-words floor (synthetic jobs) ----------------------------------
+
+NORMAL_DESCRIPTIONS = [
+    "Build payment ledgers in python, reconcile invoices, audit refunds and settle merchant payouts.",
+    "Improve search ranking with java, tune indexes, measure relevance and crawl documents.",
+    "Design billing dashboards in react, chart revenue, export reports and alert finance teams.",
+    "Render vector maps with rust, simplify geometry, cache tiles and route delivery drivers.",
+    "Train ads models using pytorch, forecast clicks, bid auctions and segment audiences.",
+    "Operate kubernetes clusters, automate deployments, monitor latency and rotate certificates.",
+]
+# Real postings run to hundreds of words; job-specific filler words ("job0word7") stand in
+# for that length so the median own-words score is typical.
+NORMAL_JOBS = [make_job(job_id=f"greenhouse:acme:{i}", title="Backend Intern",
+                        description=text + " " + " ".join(f"job{i}word{k}" for k in range(40)))
+               for i, text in enumerate(NORMAL_DESCRIPTIONS)]
+SHORT_JOB = make_job(job_id="greenhouse:acme:short", title="Robotics Intern", description="")
+
+
+def unfloored_ratio(resume, jobs, i):
+    """The old formula: raw / the job's own-words score, without the median floor."""
+    from rank_bm25 import BM25Okapi
+    docs = [tokenize(matching.job_text(job)) for job in jobs]
+    bm25 = BM25Okapi(docs)
+    raw = bm25.get_scores(sorted(set(tokenize(matching.resume_query_text(resume)))))[i]
+    return raw / bm25.get_batch_scores(sorted(set(docs[i])), [i])[0]
+
+
+def test_bm25_short_job_no_longer_gets_full_marks():
+    resume = {"text": "robotics intern"}
+    jobs = NORMAL_JOBS + [SHORT_JOB]
+    short = len(NORMAL_JOBS)
+    calibration = CONFIG["calibration"]
+    assert unfloored_ratio(resume, jobs, short) / calibration["bm25_full"] >= 1  # old: 1.0
+    assert matching.bm25_component(resume, jobs, calibration)[short] < 1.0
+
+
+def test_bm25_floor_leaves_jobs_at_or_above_median_unchanged():
+    # Job 0 is longer than the others, so its own-words score is above the median.
+    jobs = [make_job(job_id="greenhouse:acme:long", title="Backend Intern",
+                     description=NORMAL_JOBS[0]["description"] + " extra ledger reconciliation")]
+    jobs += NORMAL_JOBS[1:] + [SHORT_JOB]
+    resume = {"text": "python payment ledgers reconciliation"}
+    score = matching.bm25_component(resume, jobs, {"bm25_full": 100.0})[0]  # no clamping
+    assert score == pytest.approx(unfloored_ratio(resume, jobs, 0) / 100.0)
+
+
+def test_bm25_component_empty_job_list():
+    assert matching.bm25_component({"text": "python"}, [], CONFIG["calibration"]) == []
+
+
+# --- Job skills cache -------------------------------------------------------
+
+JOB_TEXT = "Software intern. Requirements: Python, SQL and Docker."
+
+
+def test_job_skills_matches_extract_skills(skills):
+    matching._cached_job_skills.cache_clear()
+    assert matching.job_skills(JOB_TEXT, skills) == matching.extract_skills(JOB_TEXT, skills)
+
+
+def test_job_skills_second_call_is_cache_hit(skills):
+    matching._cached_job_skills.cache_clear()
+    matching.job_skills(JOB_TEXT, skills)
+    hits = matching._cached_job_skills.cache_info().hits
+    matching.job_skills(JOB_TEXT, skills)
+    assert matching._cached_job_skills.cache_info().hits == hits + 1
+
+
+def test_job_skills_mutating_result_does_not_corrupt_cache(skills):
+    matching._cached_job_skills.cache_clear()
+    first = matching.job_skills(JOB_TEXT, skills)
+    expected = list(first)
+    first.append("cobol")
+    assert matching.job_skills(JOB_TEXT, skills) == expected
+
+
+def test_job_skills_different_skill_lists_do_not_share_results(skills):
+    matching._cached_job_skills.cache_clear()
+    python_only = [s for s in skills if s[0] == "python"]
+    assert "docker" in matching.job_skills(JOB_TEXT, skills)
+    assert "docker" not in matching.job_skills(JOB_TEXT, python_only)

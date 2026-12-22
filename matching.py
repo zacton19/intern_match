@@ -18,8 +18,10 @@ rank() runs score_jobs over ALL open jobs first and filters afterwards, so a job
 never depends on the filter settings.
 """
 
+import functools
 import hashlib
 import re
+import statistics
 from datetime import datetime, timezone
 
 import numpy as np
@@ -28,6 +30,28 @@ from rank_bm25 import BM25Okapi
 from db import open_jobs
 
 from resume_parser import DEGREE_ORDER, degrees_mentioned, extract_skills
+
+
+@functools.lru_cache(maxsize=4096)
+def _cached_job_skills(text, skills):
+    return tuple(extract_skills(text, skills))
+
+
+def job_skills(text, skills):
+    """extract_skills for JOB text, remembered between searches.
+
+    Running ~100 skill regexes over every long posting, twice per search (all skills and
+    required skills), was most of a search's time. Job texts rarely change between
+    searches, so each result is kept in memory. Resume skills are not cached: they come
+    from the review form and change with every search.
+
+    The cache key is the exact text plus the skills patterns as a tuple. Compiled regexes
+    are hashable and compare equal by pattern and flags, so a different skills list (as in
+    tests) can never reuse another list's results, and an edited posting is a new key.
+    maxsize bounds memory: each job uses two entries (full text, required part), so 4096
+    holds about 2000 jobs (we have ~540); the least recently used entries go first.
+    """
+    return list(_cached_job_skills(text, tuple(skills)))
 
 # --- Filtering --------------------------------------------------------------
 
@@ -273,13 +297,23 @@ def bm25_component(resume, jobs, calibration):
     full = BM25 score of the job for its own words (the best any query could do)
     raw / full is comparable between jobs and searches; bm25_full is the ratio we
     treat as a perfect keyword match (no resume repeats a whole job posting).
+
+    full is floored at the MEDIAN own-words score of all jobs: a posting can't earn full
+    keyword marks just by being short (an empty description has a tiny own-words score,
+    so any shared title word gave ratio ~1). It needs at least a typical posting's worth
+    of content to count as fully covered.
+    get_batch_scores(query, [i]) scores job i only, not the whole corpus per job.
     """
     docs = [tokenize(job_text(job)) for job in jobs]
+    if not docs:
+        return []
     bm25 = BM25Okapi(docs)
     raw = bm25.get_scores(sorted(set(tokenize(resume_query_text(resume)))))
+    own = [bm25.get_batch_scores(sorted(set(doc)), [i])[0] for i, doc in enumerate(docs)]
+    floor = statistics.median(own)
     scores = []
-    for i, doc in enumerate(docs):
-        full = bm25.get_batch_scores(sorted(set(doc)), [i])[0]
+    for i in range(len(docs)):
+        full = max(own[i], floor)
         ratio = raw[i] / full if full > 0 else 0.0
         scores.append(clamp01(ratio / calibration["bm25_full"]))
     return scores
@@ -363,7 +397,7 @@ def score_jobs(resume, jobs, conn, config, skills):
     results = []
     for job, b, e in zip(jobs, bm25, embedding):
         skill, matched, missing = skills_component(resume.get("skills", []),
-                                                   extract_skills(job_text(job), skills))
+                                                   job_skills(job_text(job), skills))
         total = weights["bm25"] * b + weights["embedding"] * e
         if skill is None:
             # Nothing to compare skills against: share the skills weight out between
@@ -456,7 +490,7 @@ def grad_fit_signal(job, grad_year, config):
 def required_skills_signal(job, resume_skills, skills):
     """(share of the job's REQUIRED skills the resume has, missing required skill names).
     1.0 if the required part names no skills we know."""
-    required = extract_skills(required_text(job), skills)
+    required = job_skills(required_text(job), skills)
     have = {s.lower() for s in resume_skills}
     missing = [s for s in required if s not in have]
     return (1 - len(missing) / len(required) if required else 1.0), missing

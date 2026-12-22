@@ -29,9 +29,14 @@ CS_RE = re.compile(
     r"research scientist|applied scientist|scientist)\b",
     re.I,
 )
-# Engineering internships that are not computer science.
+# Engineering internships that are not computer science. \b keeps "process" from matching
+# "Natural Language Processing". Left out on purpose because real software roles use them:
+# "quality" (Software Quality Engineer), "field" (a Field Test Engineer role that asks for
+# a CS degree) and plain "supply chain" (a Supply Chain Tooling role writing Python/SQL).
 EXCLUDE_RE = re.compile(
-    r"\b(high school|hardware|mechanical|electrical|manufacturing|civil|chemical)\b", re.I
+    r"\b(high school|hardware|mechanical|electrical|manufacturing|civil|chemical|"
+    r"industrial|process|biomedical|aerospace|structural|supply chain engineer)\b",
+    re.I,
 )
 
 
@@ -110,14 +115,32 @@ def ingest_company(conn, source, company, fetch, now, display_name=None):
     return len(saved), closed
 
 
+def load_companies(config, discovered_path):
+    """Merge config.toml's companies with discovered_companies.toml (from discover.py).
+
+    Returns ({source: [slugs]}, {slug: display name}). Hand-picked config entries come
+    first and win on name conflicts; a discovered slug already configured is skipped.
+    """
+    companies = {source: list(slugs) for source, slugs in config["companies"].items()}
+    names = dict(config.get("company_names", {}))
+    if discovered_path.exists():
+        with open(discovered_path, "rb") as f:
+            discovered = tomllib.load(f)
+        for source, slugs in discovered.get("companies", {}).items():
+            known = {slug.lower() for slug in companies.setdefault(source, [])}
+            companies[source] += [slug for slug in slugs if slug.lower() not in known]
+        names = discovered.get("company_names", {}) | names  # right side (config) wins
+    return companies, names
+
+
 def main():
     with open(ROOT / "config.toml", "rb") as f:
         config = tomllib.load(f)
     conn = db.connect(ROOT / config["database"]["path"])
-    names = config.get("company_names", {})
+    all_companies, names = load_companies(config, ROOT / "discovered_companies.toml")
     now = datetime.now(timezone.utc).isoformat()
 
-    for source, companies in config["companies"].items():
+    for source, companies in all_companies.items():
         for company in companies:
             try:
                 saved, closed = ingest_company(conn, source, company, FETCHERS[source], now,

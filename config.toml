@@ -16,11 +16,21 @@ greenhouse = [
 lever = ["palantir", "spotify", "zoox"]
 ashby = ["ramp", "notion", "openai", "linear", "vanta", "replit"]
 
+# Company discovery (python discover.py). The public SpeedyApply list is used ONLY to find
+# more company board slugs: discover.py reads the apply links in the table under the
+# "### Other" heading, keeps the Greenhouse/Lever/Ashby ones, checks each board's public
+# API and writes discovered_companies.toml, which ingest.py merges with [companies] below.
+# The listings themselves are still fetched from the boards' APIs, never copied from the list.
+[discovery]
+url = "https://raw.githubusercontent.com/speedyapply/2027-SWE-College-Jobs/main/README.md"
+section = "Other"
+
 # Display names for Lever/Ashby boards, whose APIs give only the slug. Without an entry
 # the slug is capitalized ("zoox" -> "Zoox"); list only slugs where that is wrong.
 # (Greenhouse returns the real company name, so its slugs never need an entry.)
 [company_names]
 openai = "OpenAI"
+exa = "Exa"  # the SpeedyApply list still uses the old name "Metaphor"
 
 # How much each signal counts in the final score. Must add up to 1.0.
 [ranking]
