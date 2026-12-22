@@ -1,0 +1,116 @@
+# Skills the parser looks for, used for both resumes and job descriptions.
+#
+#   canonical name = [synonyms]
+#
+# Matching is case-insensitive and whole-token: "java" does not match "JavaScript",
+# "sql" does not match "PostgreSQL", and "go" never matches inside "Google".
+# Spaces in a name match any whitespace ("machine learning" = "machine\nlearning").
+
+[skills]
+# Languages
+python = ["python3"]
+java = []
+javascript = ["js", "ecmascript"]
+typescript = []
+"c++" = ["cpp"]
+"c#" = ["csharp"]
+go = ["golang"]
+rust = []
+kotlin = []
+swift = []
+"objective-c" = ["objc"]
+ruby = []
+php = []
+scala = []
+matlab = []
+julia = []
+sql = []
+bash = ["shell scripting"]
+html = ["html5"]
+css = ["css3"]
+
+# Web frameworks and libraries
+react = ["react.js", "reactjs"]
+"react native" = []
+angular = ["angularjs"]
+vue = ["vue.js", "vuejs"]
+"next.js" = ["nextjs"]
+"node.js" = ["nodejs"]
+"express.js" = ["expressjs"]
+django = []
+flask = []
+fastapi = []
+"spring boot" = []
+rails = ["ruby on rails"]
+".net" = ["asp.net", "dotnet"]
+graphql = []
+"rest api" = ["restful", "rest apis"]
+tailwind = ["tailwindcss", "tailwind css"]
+
+# Mobile
+android = []
+ios = []
+flutter = []
+
+# Databases
+postgresql = ["postgres"]
+mysql = []
+sqlite = []
+mongodb = ["mongo"]
+redis = []
+cassandra = []
+dynamodb = []
+elasticsearch = []
+snowflake = []
+
+# Cloud and infrastructure
+aws = ["amazon web services"]
+gcp = ["google cloud", "google cloud platform"]
+azure = ["microsoft azure"]
+docker = []
+kubernetes = ["k8s"]
+terraform = []
+linux = ["unix"]
+"ci/cd" = ["continuous integration", "github actions", "jenkins"]
+kafka = []
+spark = ["pyspark", "apache spark"]
+hadoop = []
+airflow = []
+
+# Machine learning and data
+"machine learning" = ["ml"]
+"deep learning" = []
+pytorch = []
+tensorflow = []
+keras = []
+"scikit-learn" = ["sklearn", "scikit learn"]
+pandas = []
+numpy = []
+nlp = ["natural language processing"]
+"computer vision" = []
+llm = ["llms", "large language models"]
+"data analysis" = ["data analytics"]
+tableau = []
+
+# Tools and practices
+# No "github"/"gitlab" synonyms: a github.com or gitlab.com profile link is not git skill.
+git = []
+jira = []
+figma = []
+agile = ["scrum"]
+"unit testing" = ["pytest", "junit", "jest"]
+"distributed systems" = []
+"operating systems" = []
+networking = []
+cybersecurity = ["information security", "application security", "network security", "security engineering"]
+microservices = []
+
+# Short names that are also ordinary words or single letters ("go to", "grade C").
+# The canonical name itself only counts when written in exactly this case as a
+# standalone token, and never directly before a "." or "-" (so "R." as a middle
+# initial and "C-suite" don't count). Their synonyms above ("golang") still match
+# case-insensitively.
+[case_sensitive]
+go = "Go"
+r = "R"
+c = "C"
