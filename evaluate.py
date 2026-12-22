@@ -57,8 +57,9 @@ def evaluate_resume(pdf_path, labels, conn, config, skills):
     if all(labels[job["id"]] == 0 for job in labelled):
         return "every label is 0, so NDCG is undefined"
 
-    # Score the labelled jobs together with all open jobs, so BM25's word statistics
-    # are the same as when label.py and the app scored them.
+    # Score the labelled jobs together with all open jobs: the app and label.py also score
+    # every open job (before filtering), so BM25's word statistics match theirs (apart
+    # from any labelled jobs that have closed since, which are added back here).
     labelled_ids = {job["id"] for job in labelled}
     jobs = labelled + [job for job in db.open_jobs(conn) if job["id"] not in labelled_ids]
     resume = parse_resume(pdf_path.read_bytes(), skills)

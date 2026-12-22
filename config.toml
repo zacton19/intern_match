@@ -16,6 +16,12 @@ greenhouse = [
 lever = ["palantir", "spotify", "zoox"]
 ashby = ["ramp", "notion", "openai", "linear", "vanta", "replit"]
 
+# Display names for Lever/Ashby boards, whose APIs give only the slug. Without an entry
+# the slug is capitalized ("zoox" -> "Zoox"); list only slugs where that is wrong.
+# (Greenhouse returns the real company name, so its slugs never need an entry.)
+[company_names]
+openai = "OpenAI"
+
 # How much each signal counts in the final score. Must add up to 1.0.
 [ranking]
 bm25 = 0.3

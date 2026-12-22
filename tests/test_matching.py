@@ -397,3 +397,24 @@ def test_rank_top_n_counts_groups_not_rows(fake_model, conn, skills):
     results = matching.rank(RESUME, {}, conn, CONFIG, skills, top_n=2)
     assert [r["job"]["title"] for r in results] == [MATCHING_JOB["title"], UNRELATED_JOB["title"]]
     assert set(results[0]["locations"].split("; ")) == {"Reykjavik", "Vancouver", "Warsaw"}
+
+
+def test_score_does_not_depend_on_location_filter(fake_model, conn, skills):
+    # A partial match: one shared word ("python"), so its BM25 ratio is not clamped to 1.
+    partial = make_job(job_id="greenhouse:acme:6", title="Marketing Intern",
+                       description="Plan social media campaigns, write newsletters and track "
+                                   "results in Python notebooks for our growth team.")
+    far_away = make_job(job_id="greenhouse:acme:5", location="Tokyo, Japan",
+                        description="Python notebooks for the growth team in Tokyo.")
+    insert_jobs(conn, [partial, far_away, UNRELATED_JOB, *FILLER_JOBS])
+
+    def partial_result(prefs):
+        results = matching.rank(RESUME, prefs, conn, CONFIG, skills)
+        return next(r for r in results if r["job"]["id"] == partial["id"])
+
+    everywhere = partial_result({})
+    new_york_only = partial_result({"locations": ["New York"], "remote_ok": False})
+    # The Tokyo job is filtered out of the second search, but BM25 still counts it when
+    # working out how rare "python" is, so the partial match scores exactly the same.
+    assert new_york_only["bm25"] == everywhere["bm25"]
+    assert new_york_only["score"] == everywhere["score"]

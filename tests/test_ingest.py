@@ -94,3 +94,35 @@ def test_failed_fetch_does_not_close_jobs(tmp_path, monkeypatch):
     except OSError:
         pass
     assert len(db.open_jobs(conn)) == 1
+
+
+def test_config_display_name_replaces_capitalized_slug(tmp_path):
+    conn = db.connect(tmp_path / "jobs.db")
+
+    def fetch(company):
+        return [ashby.normalize(ASHBY_JOB, company)]
+
+    ingest.ingest_company(conn, "ashby", "openai", fetch, now="t1")
+    assert [job["company"] for job in db.open_jobs(conn)] == ["Openai"]  # capitalize() alone
+
+    # The next run with a config name also fixes the job already stored.
+    ingest.ingest_company(conn, "ashby", "openai", fetch, now="t2", display_name="OpenAI")
+    assert [job["company"] for job in db.open_jobs(conn)] == ["OpenAI"]
+
+
+def test_no_display_name_keeps_source_name(tmp_path):
+    conn = db.connect(tmp_path / "jobs.db")
+    ingest.ingest_company(conn, "ashby", "zoox", lambda c: [ashby.normalize(ASHBY_JOB, c)],
+                          now="t1")
+    assert [job["company"] for job in db.open_jobs(conn)] == ["Zoox"]
+
+
+def test_mark_closed_treats_underscore_in_slug_literally(tmp_path):
+    conn = db.connect(tmp_path / "jobs.db")
+    # With LIKE 'greenhouse:a_b:%', "_" matches any character, so closing board "a_b"
+    # would also close board "axb". The exact prefix check must leave "axb" open.
+    ingest.save_jobs(conn, "a_b", [make_job("SWE Intern", external_id="1")], now="t1")
+    ingest.save_jobs(conn, "axb", [make_job("Data Intern", external_id="2")], now="t1")
+
+    assert ingest.mark_closed(conn, "greenhouse", "a_b", still_open_ids=[]) == 1
+    assert [job["id"] for job in db.open_jobs(conn)] == ["greenhouse:axb:2"]

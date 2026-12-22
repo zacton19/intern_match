@@ -1,6 +1,6 @@
-"""Filter jobs that clearly don't fit a student, then score the rest 0-100.
+"""Score jobs 0-100 for a resume and drop the ones that clearly don't fit the student.
 
-Two steps:
+Two parts:
 1. filter_jobs drops jobs with a CLEAR conflict (work authorization, graduation year,
    location). If a job doesn't say, it stays and gets a label like "grad date not stated".
 2. score_jobs combines three signals into one honest score:
@@ -9,6 +9,8 @@ Two steps:
      skills    - share of the job's listed skills that the resume has
    Each signal is mapped to 0-1 with FIXED anchors from config.toml [calibration], never
    rescaled per search, so a weak resume really does get low scores.
+rank() runs score_jobs over ALL open jobs first and filters afterwards, so a job's score
+never depends on the filter settings.
 """
 
 import hashlib
@@ -343,10 +345,15 @@ def group_duplicates(results):
 
 
 def rank(resume, prefs, conn, config, skills, top_n=20, method="combined"):
-    """The whole pipeline: open jobs -> filter -> score -> sort -> group same postings ->
-    top_n, each with labels."""
-    kept = filter_jobs(open_jobs(conn), resume, prefs)
-    results = score_jobs(resume, [job for job, _ in kept], conn, config, skills)
-    for result, (_, labels) in zip(results, kept):
-        result["labels"] = labels
-    return group_duplicates(sort_results(results, method))[:top_n]
+    """The whole pipeline: score all open jobs -> filter -> sort -> group same postings ->
+    top_n, each with labels.
+
+    Scoring comes BEFORE filtering on purpose: BM25's word statistics (how rare a word
+    is) are computed over the jobs it is given, so scoring every open job means a job's
+    score never changes with the location or work-authorization settings.
+    """
+    jobs = open_jobs(conn)
+    results = score_jobs(resume, jobs, conn, config, skills)
+    labels = {job["id"]: job_labels for job, job_labels in filter_jobs(jobs, resume, prefs)}
+    kept = [{**r, "labels": labels[r["job"]["id"]]} for r in results if r["job"]["id"] in labels]
+    return group_duplicates(sort_results(kept, method))[:top_n]

@@ -12,10 +12,12 @@ Steps for each company in config.toml:
 import re
 import tomllib
 from datetime import datetime, timezone
+from pathlib import Path
 
 import db
 from sources import ashby, greenhouse, lever
 
+ROOT = Path(__file__).parent  # so the script works from any folder, like app.py
 FETCHERS = {"greenhouse": greenhouse.fetch, "lever": lever.fetch, "ashby": ashby.fetch}
 
 # Word boundaries so "International" or "Internal Audit" do not count as internships.
@@ -66,7 +68,8 @@ def save_jobs(conn, slug, jobs, now):
                               description, apply_url, posted_at, first_seen, last_seen, is_open)
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
             ON CONFLICT(id) DO UPDATE SET
-                title = excluded.title, location = excluded.location, remote = excluded.remote,
+                company = excluded.company, title = excluded.title,
+                location = excluded.location, remote = excluded.remote,
                 description = excluded.description, apply_url = excluded.apply_url,
                 posted_at = excluded.posted_at, last_seen = excluded.last_seen, is_open = 1
             """,
@@ -79,18 +82,28 @@ def save_jobs(conn, slug, jobs, now):
 
 
 def mark_closed(conn, source, slug, still_open_ids):
-    """Jobs from this company's board that we did not see this run are no longer listed."""
+    """Jobs from this company's board that we did not see this run are no longer listed.
+
+    Ids look like "source:slug:external_id". We compare the id's first characters to the
+    prefix exactly (not LIKE, where "_" and "%" in a slug would act as wildcards).
+    """
+    prefix = f"{source}:{slug}:"
     placeholders = ",".join("?" * len(still_open_ids)) or "''"
     cursor = conn.execute(
-        f"UPDATE jobs SET is_open = 0 WHERE id LIKE ? AND is_open = 1 "
+        f"UPDATE jobs SET is_open = 0 WHERE substr(id, 1, ?) = ? AND is_open = 1 "
         f"AND id NOT IN ({placeholders})",
-        (f"{source}:{slug}:%", *still_open_ids),
+        (len(prefix), prefix, *still_open_ids),
     )
     return cursor.rowcount
 
 
-def ingest_company(conn, source, company, fetch, now):
+def ingest_company(conn, source, company, fetch, now, display_name=None):
+    """display_name (from config [company_names]) replaces the name the source module
+    guessed, e.g. "OpenAI" instead of "Openai" for boards whose API has no company name."""
     jobs = [job for job in fetch(company) if is_cs_internship(job)]
+    if display_name:
+        for job in jobs:
+            job["company"] = display_name
     saved = save_jobs(conn, company, jobs, now)
     closed = mark_closed(conn, source, company, saved)
     conn.commit()
@@ -98,15 +111,17 @@ def ingest_company(conn, source, company, fetch, now):
 
 
 def main():
-    with open("config.toml", "rb") as f:
+    with open(ROOT / "config.toml", "rb") as f:
         config = tomllib.load(f)
-    conn = db.connect(config["database"]["path"])
+    conn = db.connect(ROOT / config["database"]["path"])
+    names = config.get("company_names", {})
     now = datetime.now(timezone.utc).isoformat()
 
     for source, companies in config["companies"].items():
         for company in companies:
             try:
-                saved, closed = ingest_company(conn, source, company, FETCHERS[source], now)
+                saved, closed = ingest_company(conn, source, company, FETCHERS[source], now,
+                                               names.get(company))
                 print(f"{source:10} {company:12} {saved:3} internships, {closed} closed")
             except Exception as error:
                 # A failed fetch must NOT mark that company's jobs as closed.
