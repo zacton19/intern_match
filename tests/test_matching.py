@@ -1,0 +1,354 @@
+"""Filtering and ranking tests. Every job and resume here is synthetic (written for these
+tests), and the sentence-transformers model is replaced by a tiny fake encoder, so the
+tests need no network access and no model download."""
+
+import hashlib
+
+import numpy as np
+import pytest
+
+import db
+import matching
+from matching import (
+    check_graduation,
+    check_location,
+    check_work_auth,
+    clamp01,
+    grad_year_range,
+    skills_component,
+    tokenize,
+)
+from resume_parser import load_skills
+
+CONFIG = {
+    "ranking": {"bm25": 0.3, "embedding": 0.4, "skills": 0.3},
+    "calibration": {"bm25_full": 0.15, "cosine_low": 0.20, "cosine_high": 0.70},
+}
+
+
+def make_job(title="Software Engineering Intern", description="", location="New York, NY",
+             remote=False, job_id="greenhouse:acme:1"):
+    """A job dict with the same keys as a row of the `jobs` table."""
+    return {"id": job_id, "source": "greenhouse", "company": "Acme",
+            "external_id": job_id.split(":")[-1], "title": title, "location": location,
+            "remote": int(remote), "description": description,
+            "apply_url": f"https://example.com/{job_id}", "posted_at": None,
+            "first_seen": "2026-12-01", "last_seen": "2026-12-01", "is_open": 1}
+
+
+@pytest.fixture(scope="module")
+def skills():
+    return load_skills()
+
+
+# --- Work authorization -----------------------------------------------------
+
+CLEARANCE_JOB = make_job(description="An active US Security clearance is required.")
+
+
+def test_clearance_required_excludes_permanent_resident():
+    assert check_work_auth(CLEARANCE_JOB, "permanent_resident") == ("exclude", None)
+
+
+def test_clearance_required_excludes_needs_sponsorship():
+    assert check_work_auth(CLEARANCE_JOB, "needs_sponsorship") == ("exclude", None)
+
+
+def test_clearance_required_keeps_citizen():
+    assert check_work_auth(CLEARANCE_JOB, "citizen") == ("keep", None)
+
+
+@pytest.mark.parametrize("wording", ["is preferred", "is a plus"])
+def test_optional_clearance_only_labels(wording):
+    job = make_job(description=f"A US Security clearance {wording}.")
+    assert check_work_auth(job, "permanent_resident") == (
+        "keep", "security clearance may be required")
+
+
+US_PERSON_JOB = make_job(description="U.S. Person Required. Build satellites.")
+
+
+def test_us_person_excludes_needs_sponsorship():
+    assert check_work_auth(US_PERSON_JOB, "needs_sponsorship") == ("exclude", None)
+
+
+def test_us_person_keeps_permanent_resident():
+    assert check_work_auth(US_PERSON_JOB, "permanent_resident") == ("keep", None)
+
+
+NO_SPONSOR_JOB = make_job(description="Candidates are not eligible for immigration sponsorship.")
+
+
+def test_no_sponsorship_excludes_needs_sponsorship():
+    assert check_work_auth(NO_SPONSOR_JOB, "needs_sponsorship") == ("exclude", None)
+
+
+@pytest.mark.parametrize("work_auth", ["citizen", "permanent_resident"])
+def test_no_sponsorship_keeps_others(work_auth):
+    assert check_work_auth(NO_SPONSOR_JOB, work_auth) == ("keep", None)
+
+
+def test_unstated_work_auth_labelled_for_needs_sponsorship():
+    job = make_job(description="Write Python services.")
+    assert check_work_auth(job, "needs_sponsorship") == ("keep", "work authorization not stated")
+
+
+@pytest.mark.parametrize("job", [CLEARANCE_JOB, US_PERSON_JOB, NO_SPONSOR_JOB])
+def test_other_never_excludes(job):
+    decision, label = check_work_auth(job, "other")
+    assert decision == "keep"
+    assert label
+
+
+# --- Graduation -------------------------------------------------------------
+
+
+@pytest.mark.parametrize("title, description, expected", [
+    ("Software Engineer Intern (Grad Year: Spring 2028)", "", (2028, 2028)),
+    ("Intern", "Must be graduating between December 2027 and June 2028.", (2027, 2028)),
+    ("Intern", "Open to students graduating in 2027 or later.", (2027, 9999)),
+    ("Intern", "You must be graduating by June 2028.", (0, 2028)),
+    ("Intern", "Graduating in 2027 or later. Ideally your final internship before graduation.",
+     (2027, 9999)),
+    ("Intern", "Open to undergraduate students for summer 2027.", None),
+])
+def test_grad_year_range(title, description, expected):
+    assert grad_year_range(make_job(title=title, description=description)) == expected
+
+
+GRAD_2028_JOB = make_job(title="Software Engineer Intern (Grad Year: Spring 2028)")
+
+
+def test_grad_year_outside_range_excluded():
+    assert check_graduation(GRAD_2028_JOB, 2026) == ("exclude", None)
+
+
+def test_grad_year_inside_range_kept():
+    assert check_graduation(GRAD_2028_JOB, 2028) == ("keep", None)
+
+
+def test_job_without_grad_range_labelled():
+    assert check_graduation(make_job(description="Write code."), 2027) == (
+        "keep", "grad date not stated")
+
+
+def test_unknown_user_grad_year_kept():
+    assert check_graduation(GRAD_2028_JOB, None) == ("keep", None)
+
+
+# --- Location ---------------------------------------------------------------
+
+
+def test_location_substring_match_is_case_insensitive():
+    job = make_job(location="New York, NY (HQ)")
+    assert check_location(job, ["new york"], remote_ok=False) == ("keep", None)
+
+
+def test_location_mismatch_excluded():
+    job = make_job(location="Seattle, WA")
+    assert check_location(job, ["New York"], remote_ok=False) == ("exclude", None)
+
+
+def test_remote_job_kept_when_remote_ok():
+    job = make_job(location="Remote - US", remote=True)
+    assert check_location(job, ["Boston"], remote_ok=True) == ("keep", None)
+
+
+def test_remote_job_excluded_when_remote_not_ok():
+    job = make_job(location="Remote - US", remote=True)
+    assert check_location(job, ["Boston"], remote_ok=False) == ("exclude", None)
+
+
+def test_vague_location_kept_and_labelled():
+    job = make_job(location="In-Office")
+    assert check_location(job, ["Boston"], remote_ok=False) == ("keep", "location unclear")
+
+
+def test_no_places_means_no_location_filter():
+    job = make_job(location="Tokyo, Japan")
+    assert check_location(job, [], remote_ok=False) == ("keep", None)
+
+
+# --- Small helpers ----------------------------------------------------------
+
+
+def test_tokenize_lowercases_and_drops_stopwords():
+    assert tokenize("Build APIs with the Python team") == ["build", "apis", "python", "team"]
+
+
+def test_tokenize_keeps_programming_language_names():
+    assert tokenize("C++, C#, Node.js and .NET") == ["c++", "c#", "node.js", ".net"]
+
+
+@pytest.mark.parametrize("x, expected", [(-0.5, 0.0), (0.3, 0.3), (1.7, 1.0)])
+def test_clamp01(x, expected):
+    assert clamp01(x) == expected
+
+
+def test_skills_component_share_matched_missing():
+    share, matched, missing = skills_component(["Python", "sql"], ["kubernetes", "python", "sql"])
+    assert share == pytest.approx(2 / 3)
+    assert matched == ["python", "sql"]
+    assert missing == ["kubernetes"]
+
+
+def test_skills_component_none_when_job_has_no_skills():
+    assert skills_component(["python"], []) == (None, [], [])
+
+
+# --- Fake embedding model ---------------------------------------------------
+
+
+class FakeModel:
+    """Stands in for SentenceTransformer: a bag-of-words vector over 64 hashed buckets.
+
+    Texts that share words get a high cosine, unrelated texts a low one, and the vectors
+    are deterministic (sha256, not Python's randomised hash()). `encoded` counts texts.
+    """
+
+    def __init__(self):
+        self.encoded = 0
+
+    def _vector(self, text):
+        vector = np.zeros(64, dtype=np.float32)
+        for token in tokenize(text):
+            vector[hashlib.sha256(token.encode()).digest()[0] % 64] += 1
+        norm = np.linalg.norm(vector)
+        return vector / norm if norm else vector
+
+    def encode(self, texts, normalize_embeddings=True):
+        if isinstance(texts, str):
+            self.encoded += 1
+            return self._vector(texts)
+        self.encoded += len(texts)
+        return np.array([self._vector(t) for t in texts])
+
+
+@pytest.fixture
+def fake_model(monkeypatch):
+    model = FakeModel()
+    monkeypatch.setattr(matching, "get_model", lambda: model)
+    return model
+
+
+@pytest.fixture
+def conn(tmp_path):
+    connection = db.connect(tmp_path / "jobs.db")
+    yield connection
+    connection.close()
+
+
+def insert_jobs(conn, jobs):
+    for job in jobs:
+        conn.execute(f"INSERT INTO jobs ({', '.join(job)}) VALUES ({', '.join('?' * len(job))})",
+                     list(job.values()))
+    conn.commit()
+
+
+# --- Embedding cache --------------------------------------------------------
+
+
+def test_second_call_uses_cached_embeddings(fake_model, conn):
+    jobs = [make_job(job_id="greenhouse:acme:1", description="Python backend"),
+            make_job(job_id="greenhouse:acme:2", description="React frontend")]
+    first = matching.job_embeddings(jobs, conn)
+    assert fake_model.encoded == 2
+
+    second = matching.job_embeddings(jobs, conn)
+    assert fake_model.encoded == 2  # nothing re-encoded
+    assert all(np.allclose(a, b) for a, b in zip(first, second))
+
+
+def test_changed_description_reencodes_only_that_job(fake_model, conn):
+    jobs = [make_job(job_id="greenhouse:acme:1", description="Python backend"),
+            make_job(job_id="greenhouse:acme:2", description="React frontend")]
+    matching.job_embeddings(jobs, conn)
+
+    jobs[1] = make_job(job_id="greenhouse:acme:2", description="Kotlin Android apps")
+    matching.job_embeddings(jobs, conn)
+    assert fake_model.encoded == 3
+
+
+# --- Scoring and ranking end to end -----------------------------------------
+
+RESUME = {
+    "text": "Computer science student. Built REST APIs in Python with PostgreSQL and Docker.",
+    "skills": ["docker", "postgresql", "python"],
+    "grad_year": 2027, "grad_month": 5,
+    "experience": "Backend intern: Python, PostgreSQL, Docker, REST APIs.",
+    "projects": "Python web scraper with a PostgreSQL database.",
+}
+
+MATCHING_JOB = make_job(
+    job_id="greenhouse:acme:1", title="Backend Software Engineering Intern",
+    description="Build REST APIs in Python. Store data in PostgreSQL. Deploy with Docker.")
+UNRELATED_JOB = make_job(
+    job_id="lever:bakery:2", title="Pastry Intern",
+    description="Bake croissants and decorate cakes in our kitchen. Knead dough daily.")
+FILLER_JOBS = [make_job(job_id=f"ashby:co:{i}", title=f"Marketing Intern {i}",
+                        description="Plan social media campaigns and write newsletters.")
+               for i in range(3)]
+
+
+def test_scores_are_ints_from_0_to_100(fake_model, conn, skills):
+    results = matching.score_jobs(RESUME, [MATCHING_JOB, UNRELATED_JOB], conn, CONFIG, skills)
+    for result in results:
+        assert isinstance(result["score"], int)
+        assert 0 <= result["score"] <= 100
+
+
+def test_skill_none_renormalises_other_weights(fake_model, conn, skills):
+    [result] = matching.score_jobs(RESUME, [UNRELATED_JOB], conn, CONFIG, skills)
+    assert result["skill"] is None
+    expected = (0.3 * result["bm25"] + 0.4 * result["embedding"]) / 0.7
+    assert result["score"] == round(100 * expected)
+
+
+def test_matched_and_missing_skills(fake_model, conn, skills):
+    job = make_job(description="We use Python, Docker and Kubernetes.")
+    [result] = matching.score_jobs(RESUME, [job], conn, CONFIG, skills)
+    assert result["matched_skills"] == ["docker", "python"]
+    assert result["missing_skills"] == ["kubernetes"]
+    assert result["skill"] == pytest.approx(2 / 3)
+
+
+def test_rank_sorts_highest_first_and_matching_job_wins(fake_model, conn, skills):
+    insert_jobs(conn, [UNRELATED_JOB, MATCHING_JOB, *FILLER_JOBS])
+    results = matching.rank(RESUME, {}, conn, CONFIG, skills)
+    scores = [r["score"] for r in results]
+    assert scores == sorted(scores, reverse=True)
+    assert results[0]["job"]["id"] == MATCHING_JOB["id"]
+    assert results[0]["score"] > results[-1]["score"]
+
+
+def test_rank_respects_top_n(fake_model, conn, skills):
+    insert_jobs(conn, [UNRELATED_JOB, MATCHING_JOB, *FILLER_JOBS])
+    assert len(matching.rank(RESUME, {}, conn, CONFIG, skills, top_n=2)) == 2
+
+
+@pytest.mark.parametrize("method", ["bm25", "embedding"])
+def test_rank_by_single_component(fake_model, conn, skills, method):
+    insert_jobs(conn, [UNRELATED_JOB, MATCHING_JOB, *FILLER_JOBS])
+    results = matching.rank(RESUME, {}, conn, CONFIG, skills, method=method)
+    values = [r[method] for r in results]
+    assert values == sorted(values, reverse=True)
+
+
+def test_rank_skips_closed_jobs(fake_model, conn, skills):
+    closed = dict(MATCHING_JOB, is_open=0)
+    insert_jobs(conn, [closed, UNRELATED_JOB])
+    ids = [r["job"]["id"] for r in matching.rank(RESUME, {}, conn, CONFIG, skills)]
+    assert ids == [UNRELATED_JOB["id"]]
+
+
+def test_rank_applies_filters_and_attaches_labels(fake_model, conn, skills):
+    wrong_year = make_job(job_id="greenhouse:acme:3", title="Intern (Grad Year: Spring 2029)",
+                          description="Python APIs.")
+    far_away = make_job(job_id="greenhouse:acme:4", location="Tokyo, Japan",
+                        description="Python APIs.")
+    insert_jobs(conn, [MATCHING_JOB, wrong_year, far_away])
+    prefs = {"work_auth": "needs_sponsorship", "locations": ["New York"], "remote_ok": False}
+
+    results = matching.rank(RESUME, prefs, conn, CONFIG, skills)
+    assert [r["job"]["id"] for r in results] == [MATCHING_JOB["id"]]
+    assert results[0]["labels"] == ["work authorization not stated", "grad date not stated"]

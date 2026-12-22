@@ -21,3 +21,20 @@ ashby = ["ramp", "notion", "openai", "linear", "vanta", "replit"]
 bm25 = 0.3
 embedding = 0.4
 skills = 0.3
+
+# Fixed anchors that turn raw signals into 0-1. They are JUDGMENT CALLS, chosen once by
+# scoring the real jobs in data/jobs.db (118 open internships, Dec 2026) with three made-up
+# calibration resumes (a strong SWE student, a help-desk student with basic Python, a pastry
+# chef) that were never saved. They are fixed on purpose: no per-search rescaling, so a weak
+# resume gets low scores instead of always seeing a "top match" near 100.
+[calibration]
+# BM25 ratio (resume's keyword score for a job / the job's score for its own words) that
+# counts as a perfect keyword match. Postings are long and full of company boilerplate, so
+# the ratio is small: the strong SWE resume peaked at 0.10 (median 0.044), the chef at
+# 0.028. 0.15 leaves headroom above our best case, so the best keyword match scores ~0.7.
+bm25_full = 0.15
+# Cosine similarity mapped to 0 (cosine_low) .. 1 (cosine_high). MiniLM gives unrelated
+# text a cosine around 0.15-0.20 (chef: median 0.15, 90th percentile 0.20), so 0.20 = "no
+# match". The strong SWE resume peaked at 0.57; 0.70 keeps a near-perfect match rare.
+cosine_low = 0.20
+cosine_high = 0.70
