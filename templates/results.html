@@ -39,7 +39,8 @@
       {% endif %}
       {% if m.is_new %} · new posting{% endif %}
       {% if sort_by == "interview" and m.company_tier %}
-      · company difficulty: {{ m.company_tier | replace("_", " ") }} ({{ "sourced" if m.company_tier_sourced else "your rating" }})
+      · company difficulty: {{ m.company_tier | replace("_", " ") }}
+      ({{ "sourced" if m.company_tier_sourced else m.company_tier_basis or "your rating" }})
       {% endif %}
       {% for label in m.labels %} · {{ label }}{% endfor %}
     </p>

@@ -1085,3 +1085,110 @@ def test_sourced_config_companies_have_credible_research():
         company = by_name.get(matching.normalize_company(name))
         assert company is not None, name
         assert any(f["source_quality"] in {"official", "press"} for f in company["figures"]), name
+
+
+# --- Pay-based company ratings: company_basis, [selectivity.basis] and the evidence file ---
+
+def test_company_basis_looks_up_normalised_name():
+    config = dict(CONFIG, selectivity=dict(CONFIG["selectivity"],
+                                           basis={"Mid Co.": "intern pay ~$35/hr, 2 data points"}))
+    assert matching.company_basis("mid co", config) == "intern pay ~$35/hr, 2 data points"
+    assert matching.company_basis("Acme", config) is None
+
+
+def test_company_basis_without_basis_table_is_none():
+    assert "basis" not in CONFIG["selectivity"]
+    assert matching.company_basis("Mid Co.", CONFIG) is None
+
+
+def test_rank_sets_company_tier_basis(fake_model, conn):
+    config = dict(CONFIG, selectivity=dict(CONFIG["selectivity"],
+                                           basis={"Mid Co.": "intern pay ~$35/hr, 2 data points"}))
+    by_company = company_rank(conn, config)
+    assert {name: r["company_tier_basis"] for name, r in by_company.items()} == {
+        "Big Co": None, "Mid Co.": "intern pay ~$35/hr, 2 data points", "Acme": None}
+
+
+BASIS_PATTERN = r"^intern pay ~\$(\d+)/hr, (\d+) data points?$"
+
+
+def test_real_basis_companies_are_rated():
+    selectivity = real_config()["selectivity"]
+    rated = {matching.normalize_company(n) for n in selectivity["companies"]}
+    for name in selectivity.get("basis", {}):
+        assert matching.normalize_company(name) in rated, name
+
+
+def test_real_basis_texts_have_expected_format():
+    import re
+    for name, text in real_config()["selectivity"].get("basis", {}).items():
+        assert re.match(BASIS_PATTERN, text), (name, text)
+
+
+def test_real_every_rating_is_explained():
+    """Every shipped rating rests on a published figure or on pay data, none is unexplained."""
+    selectivity = real_config()["selectivity"]
+    explained = {matching.normalize_company(n)
+                 for n in [*selectivity.get("basis", {}), *selectivity.get("sources", {})]}
+    for name in selectivity["companies"]:
+        assert matching.normalize_company(name) in explained, name
+
+
+def pay_evidence():
+    import json
+    from pathlib import Path
+    path = Path(__file__).resolve().parent.parent / "docs" / "company_pay_evidence.json"
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def tier_for_pay(median):
+    """The documented thresholds: >= $55 very_hard, $42-55 hard, $30-42 moderate."""
+    if median >= 55:
+        return "very_hard"
+    if median >= 42:
+        return "hard"
+    if median >= 30:
+        return "moderate"
+    return None
+
+
+@pytest.mark.parametrize("median, tier", [(55.0, "very_hard"), (54.99, "hard"), (42.0, "hard"),
+                                          (41.99, "moderate"), (30.0, "moderate"),
+                                          (29.99, None)])
+def test_tier_for_pay_boundaries(median, tier):
+    assert tier_for_pay(median) == tier
+
+
+def test_real_basis_matches_pay_evidence():
+    import re
+    from decimal import ROUND_HALF_UP, Decimal
+    selectivity = real_config()["selectivity"]
+    tiers = matching.company_tiers(selectivity)
+    evidence = {matching.normalize_company(c["company"]): c for c in pay_evidence()["companies"]}
+    for name, text in selectivity.get("basis", {}).items():
+        key = matching.normalize_company(name)
+        company = evidence.get(key)
+        assert company is not None and company["median_hourly_usd"] is not None, name
+        median = company["median_hourly_usd"]
+        assert tiers[key] == tier_for_pay(median), (name, median)
+        dollars, points = map(int, re.match(BASIS_PATTERN, text).groups())
+        rounded = int(Decimal(str(median)).quantize(Decimal("1"), rounding=ROUND_HALF_UP))
+        assert dollars == rounded, (name, median, text)
+        assert points == len(company["pay_points"]), (name, text)
+
+
+def test_pay_evidence_has_method_and_valid_points():
+    import statistics
+    data = pay_evidence()
+    assert data["method"]
+    for company in data["companies"]:
+        points = company["pay_points"]
+        for point in points:
+            assert point["hourly_usd"] > 0, company["company"]
+            assert point["source"] in {"posting", "ashby_api", "lever_api", "levels_fyi"}
+            assert point.get("job_id") or point.get("url"), company["company"]
+        if points:
+            expected = statistics.median(p["hourly_usd"] for p in points)
+            assert abs(company["median_hourly_usd"] - expected) <= 0.01, company["company"]
+        else:
+            assert company["median_hourly_usd"] is None, company["company"]

@@ -94,14 +94,10 @@ openings_full = 4
 new_posting_days = 3
 new_posting_boost = 1.10
 
-# Company difficulty: how hard it is to get an interview at a company. These ratings are the
-# OWNER'S JUDGMENT, not measurements. Only the entries that also appear in
-# [selectivity.sources] are backed by published figures (see
-# docs/company_selectivity_research.json: of the 100 companies most often listed in the
-# SpeedyApply internship list, only 2 had credible published internship selectivity figures).
+# Company difficulty: how hard it is to get an interview at a company.
 # Each tier is the value of the `company` signal in accessibility. A company not listed in
 # [selectivity.companies] gets `unlisted`, which is deliberately a little easier than any
-# listed tier: the curated list is meant for the most competitive companies.
+# listed tier: the rated companies are the ones that pay interns the most.
 [selectivity]
 very_hard = 0.4
 hard = 0.6
@@ -111,11 +107,213 @@ unlisted = 0.9
 # Company display name -> "very_hard" | "hard" | "moderate". Names are matched ignoring case,
 # spaces and punctuation ("CVS Health" = "cvs health" = "CVSHealth"). An unknown tier name
 # stops the app with an error, so a typo can't silently count as unlisted.
+#
+# Where the ratings come from:
+# - Gecko Robotics and CVS Health: published application/internship counts, listed in
+#   [selectivity.sources] (see docs/company_selectivity_research.json). Shown as "(sourced)".
+# - Everyone else: the median intern HOURLY PAY found for the company, from its own job
+#   postings, the pay fields of its public Ashby/Lever job board API, or Levels.fyi
+#   self-reported intern pay (only for the 9 companies with no posted pay). Collected
+#   2026-12-22; every data point is in docs/company_pay_evidence.json.
+# - Thresholds (judgment calls): >= $55/hr very_hard, $42-55 hard, $30-42 moderate.
+#   Companies paying < $30/hr, or with no pay found, are left unrated (they get `unlisted`).
+# - Pay is a PROXY for interview difficulty (higher-paying internships attract more
+#   applicants), not measured selectivity. Entries with 1 data point are weak evidence.
 [selectivity.companies]
-"Gecko Robotics" = "very_hard"  # 40,000+ applications for 32 internship roles in 2024 (0.08%)
+# Sourced (published figures)
+"Gecko Robotics" = "very_hard"  # 40,000+ applications for 32 internship roles in 2024 (0.08%); its pay (~$65/hr) also says very_hard
 "CVS Health" = "very_hard"  # ~50,000 applications for ~300 corporate internships (~0.6%)
-# Add your own ratings like this (and leave them out of [selectivity.sources]):
-# "Stripe" = "hard"  # my judgment
+
+# very_hard: median intern pay >= $55/hr (30 companies)
+"Etched" = "very_hard"
+"Blacksmith" = "very_hard"
+"Netic" = "very_hard"
+"Exa" = "very_hard"
+"Ramp" = "very_hard"
+"Figma" = "very_hard"
+"Point72" = "very_hard"
+"Roblox" = "very_hard"
+"Twitch" = "very_hard"
+"Moloco" = "very_hard"
+"Asana" = "very_hard"
+"Pinterest" = "very_hard"
+"Stripe" = "very_hard"
+"Reliable Robotics Corporation" = "very_hard"
+"Palantir" = "very_hard"
+"Atalanta" = "very_hard"
+"Benchling" = "very_hard"
+"Braze" = "very_hard"
+"Coinbase" = "very_hard"
+"Lyft" = "very_hard"
+"Semgrep" = "very_hard"
+"Verkada" = "very_hard"
+"Nooks" = "very_hard"
+"Datadog" = "very_hard"
+"Databricks" = "very_hard"
+"Notion" = "very_hard"
+"Airbnb" = "very_hard"
+"Affirm" = "very_hard"
+"Galaxy" = "very_hard"
+"Tanium" = "very_hard"
+
+# hard: median intern pay $42-55/hr (34 companies)
+"Samsung Research America Internship" = "hard"
+"Everpure" = "hard"
+"Domino" = "hard"
+"Heartflow" = "hard"
+"Robinhood" = "hard"
+"CodeRabbit" = "hard"
+"DV Trading" = "hard"
+"Parallel Systems" = "hard"
+"Talos" = "hard"
+"Handshake" = "hard"
+"Hadrian" = "hard"
+"Addepar" = "hard"
+"Samsung Semiconductor" = "hard"
+"Simbe Robotics" = "hard"
+"Astro Mechanica" = "hard"
+"ZipRecruiter" = "hard"
+"Match Group" = "hard"
+"Skydio" = "hard"
+"Zoox" = "hard"
+"Formlabs Internships" = "hard"
+"HRL Laboratories" = "hard"
+"Rescale" = "hard"
+"Apex Technology" = "hard"
+"Base Power Company" = "hard"
+"Cloudflare" = "hard"
+"Courier Health" = "hard"
+"Cowboy Space" = "hard"
+"HP IQ" = "hard"
+"Rhoda ai" = "hard"
+"Stand Insurance" = "hard"
+"Until" = "hard"
+"Figure" = "hard"
+"Garda Capital Partners" = "hard"
+"GoFundMe" = "hard"
+
+# moderate: median intern pay $30-42/hr (24 companies)
+"Neptune Medical" = "moderate"
+"Metalenz" = "moderate"
+"Forward" = "moderate"
+"Muon Space" = "moderate"
+"Planet" = "moderate"
+"Instacart" = "moderate"
+"Inversion" = "moderate"
+"Pacific Fusion" = "moderate"
+"Anduril Industries" = "moderate"
+"Collaborative Robotics" = "moderate"
+"Geneva Trading" = "moderate"
+"Stoke Space" = "moderate"
+"Varda Space Industries" = "moderate"
+"Element Biosciences" = "moderate"
+"First Resonance" = "moderate"
+"Pivotal" = "moderate"
+"Starfish Space" = "moderate"
+"Truveta" = "moderate"
+"Vital Lyfe" = "moderate"
+"SharkNinja" = "moderate"
+"Two Six Technologies" = "moderate"
+"Bandwidth" = "moderate"
+"Subtotal" = "moderate"
+"Xcimer Energy" = "moderate"
+
+# Add your own ratings like this. A rating with no [selectivity.basis] or
+# [selectivity.sources] entry is shown as "(your rating)"; to override a pay-based rating,
+# change its tier above (and delete its basis line if it no longer applies).
+# "Acme Corp" = "hard"
+
+# What a pay-based rating is based on, shown on the results page next to the rating.
+[selectivity.basis]
+"Etched" = "intern pay ~$100/hr, 1 data point"
+"Blacksmith" = "intern pay ~$80/hr, 1 data point"
+"Netic" = "intern pay ~$77/hr, 1 data point"
+"Exa" = "intern pay ~$72/hr, 1 data point"
+"Ramp" = "intern pay ~$72/hr, 4 data points"
+"Figma" = "intern pay ~$71/hr, 4 data points"
+"Point72" = "intern pay ~$68/hr, 2 data points"
+"Roblox" = "intern pay ~$66/hr, 3 data points"
+"Twitch" = "intern pay ~$66/hr, 2 data points"
+"Moloco" = "intern pay ~$65/hr, 2 data points"
+"Asana" = "intern pay ~$65/hr, 1 data point"
+"Gecko Robotics" = "intern pay ~$65/hr, 2 data points"
+"Pinterest" = "intern pay ~$63/hr, 5 data points"
+"Stripe" = "intern pay ~$63/hr, 7 data points"
+"Reliable Robotics Corporation" = "intern pay ~$62/hr, 6 data points"
+"Palantir" = "intern pay ~$61/hr, 29 data points"
+"Atalanta" = "intern pay ~$60/hr, 3 data points"
+"Benchling" = "intern pay ~$60/hr, 1 data point"
+"Braze" = "intern pay ~$60/hr, 2 data points"
+"Coinbase" = "intern pay ~$60/hr, 3 data points"
+"Lyft" = "intern pay ~$60/hr, 5 data points"
+"Semgrep" = "intern pay ~$60/hr, 1 data point"
+"Verkada" = "intern pay ~$60/hr, 6 data points"
+"Nooks" = "intern pay ~$58/hr, 1 data point"
+"Datadog" = "intern pay ~$57/hr, 7 data points"
+"Databricks" = "intern pay ~$57/hr, 3 data points"
+"Notion" = "intern pay ~$57/hr, 3 data points"
+"Airbnb" = "intern pay ~$56/hr, 1 data point"
+"Affirm" = "intern pay ~$55/hr, 2 data points"
+"Galaxy" = "intern pay ~$55/hr, 1 data point"
+"Tanium" = "intern pay ~$55/hr, 3 data points"
+"Samsung Research America Internship" = "intern pay ~$54/hr, 7 data points"
+"Everpure" = "intern pay ~$53/hr, 1 data point"
+"Domino" = "intern pay ~$53/hr, 2 data points"
+"Heartflow" = "intern pay ~$53/hr, 3 data points"
+"Robinhood" = "intern pay ~$53/hr, 2 data points"
+"CodeRabbit" = "intern pay ~$50/hr, 1 data point"
+"DV Trading" = "intern pay ~$50/hr, 3 data points"
+"Parallel Systems" = "intern pay ~$50/hr, 1 data point"
+"Talos" = "intern pay ~$50/hr, 2 data points"
+"Handshake" = "intern pay ~$49/hr, 1 data point"
+"Hadrian" = "intern pay ~$48/hr, 3 data points"
+"Addepar" = "intern pay ~$48/hr, 3 data points"
+"Samsung Semiconductor" = "intern pay ~$48/hr, 10 data points"
+"Simbe Robotics" = "intern pay ~$48/hr, 3 data points"
+"Astro Mechanica" = "intern pay ~$48/hr, 5 data points"
+"ZipRecruiter" = "intern pay ~$48/hr, 1 data point"
+"Match Group" = "intern pay ~$47/hr, 5 data points"
+"Skydio" = "intern pay ~$47/hr, 15 data points"
+"Zoox" = "intern pay ~$46/hr, 7 data points"
+"Formlabs Internships" = "intern pay ~$46/hr, 3 data points"
+"HRL Laboratories" = "intern pay ~$46/hr, 1 data point"
+"Rescale" = "intern pay ~$45/hr, 4 data points"
+"Apex Technology" = "intern pay ~$45/hr, 9 data points"
+"Base Power Company" = "intern pay ~$45/hr, 1 data point"
+"Cloudflare" = "intern pay ~$45/hr, 4 data points"
+"Courier Health" = "intern pay ~$45/hr, 1 data point"
+"Cowboy Space" = "intern pay ~$45/hr, 1 data point"
+"HP IQ" = "intern pay ~$45/hr, 2 data points"
+"Rhoda ai" = "intern pay ~$45/hr, 1 data point"
+"Stand Insurance" = "intern pay ~$45/hr, 1 data point"
+"Until" = "intern pay ~$45/hr, 1 data point"
+"Figure" = "intern pay ~$43/hr, 4 data points"
+"Garda Capital Partners" = "intern pay ~$43/hr, 2 data points"
+"GoFundMe" = "intern pay ~$43/hr, 4 data points"
+"Neptune Medical" = "intern pay ~$42/hr, 3 data points"
+"Metalenz" = "intern pay ~$40/hr, 1 data point"
+"Forward" = "intern pay ~$40/hr, 4 data points"
+"Muon Space" = "intern pay ~$40/hr, 4 data points"
+"Planet" = "intern pay ~$40/hr, 7 data points"
+"Instacart" = "intern pay ~$40/hr, 3 data points"
+"Inversion" = "intern pay ~$40/hr, 3 data points"
+"Pacific Fusion" = "intern pay ~$39/hr, 4 data points"
+"Anduril Industries" = "intern pay ~$39/hr, 21 data points"
+"Collaborative Robotics" = "intern pay ~$38/hr, 8 data points"
+"Geneva Trading" = "intern pay ~$38/hr, 1 data point"
+"Stoke Space" = "intern pay ~$35/hr, 2 data points"
+"Varda Space Industries" = "intern pay ~$33/hr, 6 data points"
+"Element Biosciences" = "intern pay ~$33/hr, 3 data points"
+"First Resonance" = "intern pay ~$33/hr, 2 data points"
+"Pivotal" = "intern pay ~$33/hr, 4 data points"
+"Starfish Space" = "intern pay ~$33/hr, 3 data points"
+"Truveta" = "intern pay ~$33/hr, 2 data points"
+"Vital Lyfe" = "intern pay ~$32/hr, 1 data point"
+"SharkNinja" = "intern pay ~$31/hr, 14 data points"
+"Two Six Technologies" = "intern pay ~$31/hr, 2 data points"
+"Bandwidth" = "intern pay ~$30/hr, 2 data points"
+"Subtotal" = "intern pay ~$30/hr, 1 data point"
+"Xcimer Energy" = "intern pay ~$30/hr, 5 data points"
 
 # Where a rating's figures come from. A company listed here is shown as "(sourced)".
 [selectivity.sources]

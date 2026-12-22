@@ -531,3 +531,51 @@ def test_interview_disclaimer_mentions_company_difficulty(client):
     disclaimer = next(p for p in re.findall(r'<p class="muted">(.*?)</p>', html, re.S)
                       if "Interview chance" in p)
     assert "company difficulty" in disclaimer and "not a probability" in disclaimer
+
+
+# --- What a company rating is based on: sourced, pay basis, or your rating --------------
+# Synthetic companies and pay figures, patched into the app's config for these tests only.
+
+BASIS_SELECTIVITY = dict(
+    TEST_SELECTIVITY,
+    companies={"Sourced Co": "very_hard", "Rated Co": "hard", "Paid Co": "hard"},
+    # Sourced Co has a basis too: the published figure must win.
+    basis={"Sourced Co": "intern pay ~$70/hr, 2 data points",
+           "Paid Co": "intern pay ~$48/hr, 3 data points"})
+PAID_JOB = dict(make_job("greenhouse:paid:1", "Paid Intern", "Python and SQL APIs."),
+                company="Paid Co", external_id="p1")
+
+
+@pytest.fixture
+def basis_html(client, db_path, monkeypatch):
+    monkeypatch.setitem(app_module.CONFIG, "selectivity", BASIS_SELECTIVITY)
+    insert_jobs(db_path, [*COMPANY_JOBS, PAID_JOB])
+
+    def get(sort_by):
+        return client.post("/results", data=results_form(sort_by=sort_by)).get_data(as_text=True)
+    return get
+
+
+def test_sourced_label_wins_over_basis(basis_html):
+    line = details_line(basis_html("interview"), "Sourced Intern")
+    assert "company difficulty: very hard (sourced)" in line
+    assert "intern pay" not in line
+
+
+def test_basis_only_company_shows_pay_basis(basis_html):
+    line = details_line(basis_html("interview"), "Paid Intern")
+    assert "company difficulty: hard (intern pay ~$48/hr, 3 data points)" in line
+
+
+def test_rated_company_without_basis_shows_your_rating(basis_html):
+    line = details_line(basis_html("interview"), "Rated Intern")
+    assert "company difficulty: hard (your rating)" in line
+
+
+def test_unrated_company_shows_no_basis(basis_html):
+    assert "company difficulty" not in details_line(basis_html("interview"), "Backend Intern")
+
+
+def test_match_mode_shows_no_basis(basis_html):
+    html = basis_html("match")
+    assert "company difficulty" not in html and "intern pay" not in html

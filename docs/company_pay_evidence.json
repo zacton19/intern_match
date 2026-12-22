@@ -1,0 +1,4405 @@
+{
+ "method": {
+  "purpose": "Evidence behind the pay-based company difficulty tiers in config.toml [selectivity]. Intern pay is used as a proxy for how hard an interview is to get (higher-paying internships attract more applicants); it is not measured selectivity.",
+  "collected": "2026-12-22",
+  "companies": "Every company with open internships in data/jobs.db on that date (136).",
+  "sources": {
+   "posting": "Pay range written in the company's own job posting (job_id = jobs.db id).",
+   "ashby_api": "Compensation field of the company's public Ashby job board API.",
+   "lever_api": "Salary range field of the company's public Lever postings API.",
+   "levels_fyi": "Levels.fyi self-reported US software engineer intern pay, used only for the 9 companies with no pay in their postings or board API (url given); 2025-2027 entries preferred, older ones noted per company."
+  },
+  "conversions_to_hourly_usd": {
+   "hourly": "as stated",
+   "monthly": "divided by 173.33 (40 h x 52 weeks / 12)",
+   "weekly": "divided by 40",
+   "biweekly": "divided by 80",
+   "annual": "divided by 2080",
+   "ranges": "midpoint of min and max",
+   "tiered_rates": "the undergraduate rate when a posting lists rates by degree level",
+   "non_usd": "excluded"
+  },
+  "median": "median_hourly_usd is the median of a company's pay points.",
+  "judgment_calls": [
+   "Moloco: posting labels ranges 'Monthly' but the values are annual-sized ($116k-$171k); read as annual / 2080. One malformed regional range was dropped.",
+   "Everpure: posting says 'annual base salary range' but the values are monthly-sized ($8,500-$10,000); read as monthly.",
+   "First Resonance, Gecko Robotics, Rescale: some Ashby API ranges have interval YEAR with hourly-sized values (e.g. $30-$35); read as per hour."
+  ],
+  "tier_thresholds": {
+   "very_hard": "median >= $55/hr",
+   "hard": "$42 <= median < $55/hr",
+   "moderate": "$30 <= median < $42/hr",
+   "unrated": "median < $30/hr or no pay found (gets the `unlisted` value)",
+   "note": "Thresholds are judgment calls. Companies with 1 data point are weak evidence."
+  },
+  "raw_text_note": "`raw` is the text or API field as collected from the posting or API."
+ },
+ "companies": [
+  {
+   "company": "Acron Aviation",
+   "n_open_jobs": 3,
+   "pay_points": [],
+   "median_hourly_usd": null,
+   "sources": [],
+   "note": "no pay found in postings, board APIs, or Levels.fyi"
+  },
+  {
+   "company": "Addepar",
+   "n_open_jobs": 6,
+   "pay_points": [
+    {
+     "hourly_usd": 40.0,
+     "raw": "$40 per hour",
+     "source": "posting",
+     "job_id": "greenhouse:addepar1:8910327002"
+    },
+    {
+     "hourly_usd": 48.0,
+     "raw": "$48 per hour",
+     "source": "posting",
+     "job_id": "greenhouse:addepar1:8927531002"
+    },
+    {
+     "hourly_usd": 54.0,
+     "raw": "$54 per hour",
+     "source": "posting",
+     "job_id": "greenhouse:addepar1:8927543002"
+    }
+   ],
+   "median_hourly_usd": 48.0,
+   "sources": [
+    "posting"
+   ],
+   "note": ""
+  },
+  {
+   "company": "Affirm",
+   "n_open_jobs": 2,
+   "pay_points": [
+    {
+     "hourly_usd": 50.0,
+     "raw": "$50.00  [interval from context: ...unt for the Intern role with no range. USA hourly base pay: [[$50.00]]]",
+     "source": "posting",
+     "job_id": "greenhouse:affirm:8011375003"
+    },
+    {
+     "hourly_usd": 60.58,
+     "raw": "$60.58  [interval from context: ...unt for the Intern role with no range. USA hourly base pay: [[$60.58]]]",
+     "source": "posting",
+     "job_id": "greenhouse:affirm:8011590003"
+    }
+   ],
+   "median_hourly_usd": 55.29,
+   "sources": [
+    "posting"
+   ],
+   "note": ""
+  },
+  {
+   "company": "AiDASH, Inc.",
+   "n_open_jobs": 1,
+   "pay_points": [],
+   "median_hourly_usd": null,
+   "sources": [],
+   "note": "no pay found in postings, board APIs, or Levels.fyi; Levels.fyi intern page not available (HTTP 403)"
+  },
+  {
+   "company": "Air Space Intelligence",
+   "n_open_jobs": 1,
+   "pay_points": [],
+   "median_hourly_usd": null,
+   "sources": [],
+   "note": "no pay found in postings, board APIs, or Levels.fyi; Levels.fyi intern page not available (HTTP 403)"
+  },
+  {
+   "company": "Airbnb",
+   "n_open_jobs": 1,
+   "pay_points": [
+    {
+     "hourly_usd": 56.25,
+     "raw": "$4500 biweekly",
+     "source": "posting",
+     "job_id": "greenhouse:airbnb:8506861"
+    }
+   ],
+   "median_hourly_usd": 56.25,
+   "sources": [
+    "posting"
+   ],
+   "note": ""
+  },
+  {
+   "company": "Ambiq Micro, Inc.",
+   "n_open_jobs": 1,
+   "pay_points": [],
+   "median_hourly_usd": null,
+   "sources": [],
+   "note": "no pay found in postings, board APIs, or Levels.fyi; Levels.fyi intern page not available (HTTP 403)"
+  },
+  {
+   "company": "Anduril Industries",
+   "n_open_jobs": 24,
+   "pay_points": [
+    {
+     "hourly_usd": 47.5,
+     "raw": "$40 — $55  [interval from context: ...o, high ownership, and mission oriented.   US Salary Range  [[$40 — $55]]]",
+     "source": "posting",
+     "job_id": "greenhouse:andurilindustries:5148079007"
+    },
+    {
+     "hourly_usd": 51.0,
+     "raw": "$42 — $60  [interval from context: ..., high ownership, and mission oriented.   US Hourly Range   [[$42 — $60]]]",
+     "source": "posting",
+     "job_id": "greenhouse:andurilindustries:5236563007"
+    },
+    {
+     "hourly_usd": 38.5,
+     "raw": "$32 — $45  [interval from context: ...ls used for testing autonomous systems.   US Hourly Range   [[$32 — $45]]]",
+     "source": "posting",
+     "job_id": "greenhouse:andurilindustries:5236583007"
+    },
+    {
+     "hourly_usd": 34.0,
+     "raw": "$28 — $40  [interval from context: ...are scripting experience in any language  US Hourly Range   [[$28 — $40]]]",
+     "source": "posting",
+     "job_id": "greenhouse:andurilindustries:5257571007"
+    },
+    {
+     "hourly_usd": 36.0,
+     "raw": "$32 — $40  [interval from context: ...are scripting experience in any language  US Hourly Range   [[$32 — $40]]]",
+     "source": "posting",
+     "job_id": "greenhouse:andurilindustries:5257674007"
+    },
+    {
+     "hourly_usd": 34.0,
+     "raw": "$28 — $40  [interval from context: ...with the Microsoft Office Suite of tools  US Hourly Range   [[$28 — $40]]]",
+     "source": "posting",
+     "job_id": "greenhouse:andurilindustries:5257682007"
+    },
+    {
+     "hourly_usd": 40.0,
+     "raw": "$32 — $48  [interval from context: ...Matlab experience  Experience in Linux  US Hourly Range   [[$32 — $48]]]",
+     "source": "posting",
+     "job_id": "greenhouse:andurilindustries:5257690007"
+    },
+    {
+     "hourly_usd": 36.0,
+     "raw": "$32 — $40  [interval from context: ...a problem, you want to solve and fix it  US Hourly Range   [[$32 — $40]]]",
+     "source": "posting",
+     "job_id": "greenhouse:andurilindustries:5257709007"
+    },
+    {
+     "hourly_usd": 46.0,
+     "raw": "$42 — $50  [interval from context: ...about the technologies and tools you use  US Hourly Range   [[$42 — $50]]]",
+     "source": "posting",
+     "job_id": "greenhouse:andurilindustries:5265158007"
+    },
+    {
+     "hourly_usd": 36.0,
+     "raw": "$32 — $40  [interval from context: ...Ability to deploy up to 50% of the time  US Hourly Range   [[$32 — $40]]]",
+     "source": "posting",
+     "job_id": "greenhouse:andurilindustries:5268689007"
+    },
+    {
+     "hourly_usd": 51.0,
+     "raw": "$42 — $60  [interval from context: ...NC solutions that have real-world impact  US Hourly Range   [[$42 — $60]]]",
+     "source": "posting",
+     "job_id": "greenhouse:andurilindustries:5268736007"
+    },
+    {
+     "hourly_usd": 42.0,
+     "raw": "$34 — $50  [interval from context: ...e, or another hardware-heavy environment  US Hourly Range   [[$34 — $50]]]",
+     "source": "posting",
+     "job_id": "greenhouse:andurilindustries:5268752007"
+    },
+    {
+     "hourly_usd": 38.5,
+     "raw": "$32 — $45  [interval from context: ...ts in a high-mix, low-volume environment  US Hourly Range   [[$32 — $45]]]",
+     "source": "posting",
+     "job_id": "greenhouse:andurilindustries:5271285007"
+    },
+    {
+     "hourly_usd": 34.5,
+     "raw": "$24 — $45  [interval from context: ...er/Tableau, Databricks, Palantir Foundry  US Hourly Range   [[$24 — $45]]]",
+     "source": "posting",
+     "job_id": "greenhouse:andurilindustries:5271672007"
+    },
+    {
+     "hourly_usd": 34.5,
+     "raw": "$24 — $45  [interval from context: ...er/Tableau, Databricks, Palantir Foundry  US Hourly Range   [[$24 — $45]]]",
+     "source": "posting",
+     "job_id": "greenhouse:andurilindustries:5271686007"
+    },
+    {
+     "hourly_usd": 51.0,
+     "raw": "$42 — $60  [interval from context: ...nd strong technical communication skills  US Hourly Range   [[$42 — $60]]]",
+     "source": "posting",
+     "job_id": "greenhouse:andurilindustries:5274037007"
+    },
+    {
+     "hourly_usd": 47.5,
+     "raw": "$40 — $55  [interval from context: ...ience with RF payload design and testing  US Hourly Range   [[$40 — $55]]]",
+     "source": "posting",
+     "job_id": "greenhouse:andurilindustries:5291546007"
+    },
+    {
+     "hourly_usd": 36.5,
+     "raw": "$28 — $45  [interval from context: ...tive Secret Clearance strongly preferred  US Hourly Range   [[$28 — $45]]]",
+     "source": "posting",
+     "job_id": "greenhouse:andurilindustries:5297134007"
+    },
+    {
+     "hourly_usd": 36.5,
+     "raw": "$28 — $45  [interval from context: ...ll them rather than waiting to be asked.  US Hourly Range   [[$28 — $45]]]",
+     "source": "posting",
+     "job_id": "greenhouse:andurilindustries:5300647007"
+    },
+    {
+     "hourly_usd": 42.0,
+     "raw": "$34 — $50  [interval from context: ...ith file management, installations, etc.  US Hourly Range   [[$34 — $50]]]",
+     "source": "posting",
+     "job_id": "greenhouse:andurilindustries:5302147007"
+    },
+    {
+     "hourly_usd": 36.5,
+     "raw": "$28 — $45  [interval from context: ...cation and validation of optical systems  US Hourly Range   [[$28 — $45]]]",
+     "source": "posting",
+     "job_id": "greenhouse:andurilindustries:5313298007"
+    }
+   ],
+   "median_hourly_usd": 38.5,
+   "sources": [
+    "posting"
+   ],
+   "note": ""
+  },
+  {
+   "company": "Apex Technology",
+   "n_open_jobs": 9,
+   "pay_points": [
+    {
+     "hourly_usd": 45.0,
+     "raw": {
+      "interval": "1 HOUR",
+      "min": 45,
+      "max": 45,
+      "currency": "USD",
+      "summary": "$45 per hour"
+     },
+     "source": "ashby_api",
+     "job_id": "ashby:apex-technology-inc:2268adcb-a0f6-4e12-a206-8f99e048486d"
+    },
+    {
+     "hourly_usd": 45.0,
+     "raw": {
+      "interval": "1 HOUR",
+      "min": 45,
+      "max": 45,
+      "currency": "USD",
+      "summary": "$45 per hour"
+     },
+     "source": "ashby_api",
+     "job_id": "ashby:apex-technology-inc:2d5ad921-241f-4e7a-b9ff-9d01763da88c"
+    },
+    {
+     "hourly_usd": 45.0,
+     "raw": {
+      "interval": "1 HOUR",
+      "min": 45,
+      "max": 45,
+      "currency": "USD",
+      "summary": "$45 per hour"
+     },
+     "source": "ashby_api",
+     "job_id": "ashby:apex-technology-inc:3ce65300-2818-4601-9ee4-34a3c012d915"
+    },
+    {
+     "hourly_usd": 45.0,
+     "raw": {
+      "interval": "1 HOUR",
+      "min": 45,
+      "max": 45,
+      "currency": "USD",
+      "summary": "$45 per hour"
+     },
+     "source": "ashby_api",
+     "job_id": "ashby:apex-technology-inc:4203604c-2330-4c89-8432-37af718a6bda"
+    },
+    {
+     "hourly_usd": 45.0,
+     "raw": {
+      "interval": "1 HOUR",
+      "min": 45,
+      "max": 45,
+      "currency": "USD",
+      "summary": "$45 per hour"
+     },
+     "source": "ashby_api",
+     "job_id": "ashby:apex-technology-inc:67d59485-3586-43cf-9889-65e0b7615064"
+    },
+    {
+     "hourly_usd": 45.0,
+     "raw": {
+      "interval": "1 HOUR",
+      "min": 45,
+      "max": 45,
+      "currency": "USD",
+      "summary": "$45 per hour"
+     },
+     "source": "ashby_api",
+     "job_id": "ashby:apex-technology-inc:692bb497-59ba-44df-bacf-fffd2f7c6344"
+    },
+    {
+     "hourly_usd": 45.0,
+     "raw": {
+      "interval": "1 HOUR",
+      "min": 45,
+      "max": 45,
+      "currency": "USD",
+      "summary": "$45 per hour"
+     },
+     "source": "ashby_api",
+     "job_id": "ashby:apex-technology-inc:744ea544-2601-4e58-8fac-94ea300653e3"
+    },
+    {
+     "hourly_usd": 45.0,
+     "raw": {
+      "interval": "1 HOUR",
+      "min": 45,
+      "max": 45,
+      "currency": "USD",
+      "summary": "$45 per hour"
+     },
+     "source": "ashby_api",
+     "job_id": "ashby:apex-technology-inc:aea24b77-7673-4478-83af-4f16f5337673"
+    },
+    {
+     "hourly_usd": 45.0,
+     "raw": {
+      "interval": "1 HOUR",
+      "min": 45,
+      "max": 45,
+      "currency": "USD",
+      "summary": "$45 per hour"
+     },
+     "source": "ashby_api",
+     "job_id": "ashby:apex-technology-inc:be3c0535-d2e8-4129-855d-c79b23c0c68e"
+    }
+   ],
+   "median_hourly_usd": 45.0,
+   "sources": [
+    "ashby_api"
+   ],
+   "note": ""
+  },
+  {
+   "company": "Asana",
+   "n_open_jobs": 3,
+   "pay_points": [
+    {
+     "hourly_usd": 65.0,
+     "raw": "Summer 2026, San Francisco, CA: $65.00 / hr, $11,267 / mo",
+     "source": "levels_fyi",
+     "url": "https://www.levels.fyi/internships/Asana/Software-Engineer-Intern/"
+    }
+   ],
+   "median_hourly_usd": 65.0,
+   "sources": [
+    "levels_fyi"
+   ],
+   "note": "Levels.fyi: US self-reported SWE intern pay, 2025-2027 entries only"
+  },
+  {
+   "company": "Astranis",
+   "n_open_jobs": 13,
+   "pay_points": [
+    {
+     "hourly_usd": 29.0,
+     "raw": "$29.00 per hour | $29 — $29  [interval from context: ...to travel a bit (< 10%)  The base pay for this position is [[$29.00]]]",
+     "source": "posting",
+     "job_id": "greenhouse:astranis:4704276006"
+    },
+    {
+     "hourly_usd": 29.0,
+     "raw": "$29.00 per hour | $29 — $29  [interval from context: ...AD, Novice, MCNPX, etc.)  The base pay for this position is [[$29.00]]]",
+     "source": "posting",
+     "job_id": "greenhouse:astranis:4704335006"
+    },
+    {
+     "hourly_usd": 29.0,
+     "raw": "$29.00 per hour | $29 — $29  [interval from context: ...l time operating systems  The base pay for this position is [[$29.00]]]",
+     "source": "posting",
+     "job_id": "greenhouse:astranis:4704569006"
+    },
+    {
+     "hourly_usd": 29.0,
+     "raw": "$29.00 per hour | $29 — $29  [interval from context: ...l time operating systems  The base pay for this position is [[$29.00]]]",
+     "source": "posting",
+     "job_id": "greenhouse:astranis:4704571006"
+    },
+    {
+     "hourly_usd": 29.0,
+     "raw": "$29.00 per hour | $29 — $29  [interval from context: ...FPGA or DSP programming  The base pay for this position is [[$29.00]]]",
+     "source": "posting",
+     "job_id": "greenhouse:astranis:4704595006"
+    },
+    {
+     "hourly_usd": 29.0,
+     "raw": "$29.00 per hour | $29 — $29  [interval from context: ...FPGA or DSP programming  The base pay for this position is [[$29.00]]]",
+     "source": "posting",
+     "job_id": "greenhouse:astranis:4704598006"
+    },
+    {
+     "hourly_usd": 29.0,
+     "raw": "$29.00 per hour | $29 — $29  [interval from context: ...ce with surface modeling  The base pay for this position is [[$29.00]]]",
+     "source": "posting",
+     "job_id": "greenhouse:astranis:4704740006"
+    },
+    {
+     "hourly_usd": 29.0,
+     "raw": "$29.00 per hour | $29 — $29  [interval from context: ...ce with surface modeling  The base pay for this position is [[$29.00]]]",
+     "source": "posting",
+     "job_id": "greenhouse:astranis:4704748006"
+    },
+    {
+     "hourly_usd": 29.0,
+     "raw": "$29.00 per hour | $29 — $29  [interval from context: ...software like Solidworks  The base pay for this position is [[$29.00]]]",
+     "source": "posting",
+     "job_id": "greenhouse:astranis:4704778006"
+    },
+    {
+     "hourly_usd": 29.0,
+     "raw": "$29.00 per hour | $29 — $29  [interval from context: ...software like Solidworks  The base pay for this position is [[$29.00]]]",
+     "source": "posting",
+     "job_id": "greenhouse:astranis:4704779006"
+    },
+    {
+     "hourly_usd": 29.0,
+     "raw": "$29.00 per hour | $29 — $29  [interval from context: ...fleet management systems  The base pay for this position is [[$29.00]]]",
+     "source": "posting",
+     "job_id": "greenhouse:astranis:4705214006"
+    },
+    {
+     "hourly_usd": 29.0,
+     "raw": "$29.00 per hour | $29 — $29  [interval from context: ...hands-on hardware tasks  The base pay for this position is [[$29.00]]]",
+     "source": "posting",
+     "job_id": "greenhouse:astranis:4718203006"
+    },
+    {
+     "hourly_usd": 29.0,
+     "raw": "$29.00 per hour | $29 — $29  [interval from context: ...hands-on hardware tasks  The base pay for this position is [[$29.00]]]",
+     "source": "posting",
+     "job_id": "greenhouse:astranis:4718206006"
+    }
+   ],
+   "median_hourly_usd": 29.0,
+   "sources": [
+    "posting"
+   ],
+   "note": ""
+  },
+  {
+   "company": "Astro Mechanica",
+   "n_open_jobs": 5,
+   "pay_points": [
+    {
+     "hourly_usd": 47.5,
+     "raw": {
+      "interval": "1 HOUR",
+      "min": 40,
+      "max": 55,
+      "currency": "USD",
+      "summary": "$40 – $55 per hour"
+     },
+     "source": "ashby_api",
+     "job_id": "ashby:Astro-Mechanica:06ecc8a2-5153-4257-8e54-eb9326a31982"
+    },
+    {
+     "hourly_usd": 47.5,
+     "raw": {
+      "interval": "1 HOUR",
+      "min": 40,
+      "max": 55,
+      "currency": "USD",
+      "summary": "$40 – $55 per hour"
+     },
+     "source": "ashby_api",
+     "job_id": "ashby:Astro-Mechanica:6ee33f39-7a07-4b46-8caf-5f6f7b62eb40"
+    },
+    {
+     "hourly_usd": 47.5,
+     "raw": {
+      "interval": "1 HOUR",
+      "min": 40,
+      "max": 55,
+      "currency": "USD",
+      "summary": "$40 – $55 per hour"
+     },
+     "source": "ashby_api",
+     "job_id": "ashby:Astro-Mechanica:740cedb6-3c69-49c2-8662-7997799b8c87"
+    },
+    {
+     "hourly_usd": 47.5,
+     "raw": {
+      "interval": "1 HOUR",
+      "min": 40,
+      "max": 55,
+      "currency": "USD",
+      "summary": "$40 – $55 per hour"
+     },
+     "source": "ashby_api",
+     "job_id": "ashby:Astro-Mechanica:746a6647-a07d-41ef-91e4-0dfe3a10800b"
+    },
+    {
+     "hourly_usd": 47.5,
+     "raw": {
+      "interval": "1 HOUR",
+      "min": 40,
+      "max": 55,
+      "currency": "USD",
+      "summary": "$40 – $55 per hour"
+     },
+     "source": "ashby_api",
+     "job_id": "ashby:Astro-Mechanica:8406a0b9-d8d6-40ff-b3e1-081a3e68968f"
+    }
+   ],
+   "median_hourly_usd": 47.5,
+   "sources": [
+    "ashby_api"
+   ],
+   "note": ""
+  },
+  {
+   "company": "Atalanta",
+   "n_open_jobs": 3,
+   "pay_points": [
+    {
+     "hourly_usd": 60.1,
+     "raw": {
+      "interval": "1 YEAR",
+      "min": 100000,
+      "max": 150000,
+      "currency": "USD",
+      "summary": "$100K – $150K • Prorated for the duration of the internship."
+     },
+     "source": "ashby_api",
+     "job_id": "ashby:atalanta:52011b21-df9a-4304-81a9-005a79f55335"
+    },
+    {
+     "hourly_usd": 79.33,
+     "raw": {
+      "interval": "1 YEAR",
+      "min": 150000,
+      "max": 180000,
+      "currency": "USD",
+      "summary": "$150K – $180K • Prorated for the duration of the internship."
+     },
+     "source": "ashby_api",
+     "job_id": "ashby:atalanta:c65215c6-9f9e-4521-895a-0a00f73d3e9b"
+    },
+    {
+     "hourly_usd": 60.1,
+     "raw": {
+      "interval": "1 YEAR",
+      "min": 100000,
+      "max": 150000,
+      "currency": "USD",
+      "summary": "$100K – $150K • Prorated for the duration of the internship."
+     },
+     "source": "ashby_api",
+     "job_id": "ashby:atalanta:f7625af9-5408-44bd-a707-7f4519ca41d8"
+    }
+   ],
+   "median_hourly_usd": 60.1,
+   "sources": [
+    "ashby_api"
+   ],
+   "note": ""
+  },
+  {
+   "company": "Austin Sensing",
+   "n_open_jobs": 4,
+   "pay_points": [],
+   "median_hourly_usd": null,
+   "sources": [],
+   "note": "no pay found in postings, board APIs, or Levels.fyi"
+  },
+  {
+   "company": "Bandwidth",
+   "n_open_jobs": 8,
+   "pay_points": [
+    {
+     "hourly_usd": 30.0,
+     "raw": "Summer 2023, Raleigh, NC: $30.00 / hr, $5,200 / mo",
+     "source": "levels_fyi",
+     "url": "https://www.levels.fyi/internships/Bandwidth/Software-Engineer-Intern/"
+    },
+    {
+     "hourly_usd": 30.0,
+     "raw": "Summer 2023, Denver, CO: $30.00 / hr, $5,200 / mo",
+     "source": "levels_fyi",
+     "url": "https://www.levels.fyi/internships/Bandwidth/Software-Engineer-Intern/"
+    }
+   ],
+   "median_hourly_usd": 30.0,
+   "sources": [
+    "levels_fyi"
+   ],
+   "note": "Levels.fyi has no 2025+ US pay; points are Summer 2023 (older)"
+  },
+  {
+   "company": "Base Power Company",
+   "n_open_jobs": 7,
+   "pay_points": [
+    {
+     "hourly_usd": 45.0,
+     "raw": "Spring 2027, Austin, TX: $45.00 / hr, $7,800 / mo",
+     "source": "levels_fyi",
+     "url": "https://www.levels.fyi/internships/Base-Power/Software-Engineer-Intern/"
+    }
+   ],
+   "median_hourly_usd": 45.0,
+   "sources": [
+    "levels_fyi"
+   ],
+   "note": "Levels.fyi: US self-reported SWE intern pay, 2025-2027 entries only"
+  },
+  {
+   "company": "Bedrock Robotics",
+   "n_open_jobs": 7,
+   "pay_points": [],
+   "median_hourly_usd": null,
+   "sources": [],
+   "note": "no pay found in postings, board APIs, or Levels.fyi; Levels.fyi intern page not available (HTTP 403)"
+  },
+  {
+   "company": "Benchling",
+   "n_open_jobs": 1,
+   "pay_points": [
+    {
+     "hourly_usd": 60.0,
+     "raw": {
+      "interval": "1 HOUR",
+      "min": 60,
+      "max": 60,
+      "currency": "USD",
+      "summary": "$60 per hour"
+     },
+     "source": "ashby_api",
+     "job_id": "ashby:benchling:96370d1b-d35e-446b-8e26-dce088860099"
+    }
+   ],
+   "median_hourly_usd": 60.0,
+   "sources": [
+    "ashby_api"
+   ],
+   "note": ""
+  },
+  {
+   "company": "Blacksmith",
+   "n_open_jobs": 1,
+   "pay_points": [
+    {
+     "hourly_usd": 80.0,
+     "raw": {
+      "interval": "1 HOUR",
+      "min": 80,
+      "max": 80,
+      "currency": "USD",
+      "summary": "$80 per hour"
+     },
+     "source": "ashby_api",
+     "job_id": "ashby:Blacksmith:0536033c-4e6a-4aa5-8418-d412a4ae6374"
+    }
+   ],
+   "median_hourly_usd": 80.0,
+   "sources": [
+    "ashby_api"
+   ],
+   "note": ""
+  },
+  {
+   "company": "Braze",
+   "n_open_jobs": 2,
+   "pay_points": [
+    {
+     "hourly_usd": 60.0,
+     "raw": "$60/hour",
+     "source": "posting",
+     "job_id": "greenhouse:braze:8301086"
+    },
+    {
+     "hourly_usd": 60.0,
+     "raw": "$60/hour",
+     "source": "posting",
+     "job_id": "greenhouse:braze:8494675"
+    }
+   ],
+   "median_hourly_usd": 60.0,
+   "sources": [
+    "posting"
+   ],
+   "note": ""
+  },
+  {
+   "company": "Capital Technology Group",
+   "n_open_jobs": 2,
+   "pay_points": [
+    {
+     "hourly_usd": 21.25,
+     "raw": "$800.00 to $900.00 per week",
+     "source": "posting",
+     "job_id": "greenhouse:capitaltg:5281563007"
+    },
+    {
+     "hourly_usd": 21.25,
+     "raw": "$800.00 to $900.00 per week",
+     "source": "posting",
+     "job_id": "greenhouse:capitaltg:5307074007"
+    }
+   ],
+   "median_hourly_usd": 21.25,
+   "sources": [
+    "posting"
+   ],
+   "note": ""
+  },
+  {
+   "company": "Cloudflare",
+   "n_open_jobs": 3,
+   "pay_points": [
+    {
+     "hourly_usd": 45.0,
+     "raw": "Winter 2027, Austin, TX: $45.00 / hr, $7,800 / mo",
+     "source": "levels_fyi",
+     "url": "https://www.levels.fyi/internships/Cloudflare/Software-Engineer-Intern/"
+    },
+    {
+     "hourly_usd": 45.0,
+     "raw": "Spring 2026, Austin, TX: $45.00 / hr, $7,800 / mo",
+     "source": "levels_fyi",
+     "url": "https://www.levels.fyi/internships/Cloudflare/Software-Engineer-Intern/"
+    },
+    {
+     "hourly_usd": 45.0,
+     "raw": "Summer 2026, Austin, TX: $45.00 / hr, $7,800 / mo",
+     "source": "levels_fyi",
+     "url": "https://www.levels.fyi/internships/Cloudflare/Software-Engineer-Intern/"
+    },
+    {
+     "hourly_usd": 50.0,
+     "raw": "Fall 2026, Austin, TX: $50.00 / hr, $8,667 / mo",
+     "source": "levels_fyi",
+     "url": "https://www.levels.fyi/internships/Cloudflare/Software-Engineer-Intern/"
+    }
+   ],
+   "median_hourly_usd": 45.0,
+   "sources": [
+    "levels_fyi"
+   ],
+   "note": "Levels.fyi: US self-reported SWE intern pay, 2025-2027 entries only"
+  },
+  {
+   "company": "CodeRabbit",
+   "n_open_jobs": 1,
+   "pay_points": [
+    {
+     "hourly_usd": 50.0,
+     "raw": {
+      "interval": "1 HOUR",
+      "min": 45,
+      "max": 55,
+      "currency": "USD",
+      "summary": "$45 – $55 per hour"
+     },
+     "source": "ashby_api",
+     "job_id": "ashby:coderabbit:3e1860f2-46d9-4141-8618-ea8491e2723a"
+    }
+   ],
+   "median_hourly_usd": 50.0,
+   "sources": [
+    "ashby_api"
+   ],
+   "note": ""
+  },
+  {
+   "company": "Coinbase",
+   "n_open_jobs": 3,
+   "pay_points": [
+    {
+     "hourly_usd": 60.0,
+     "raw": "$60 — $60  [interval from context: ...r this position can range as detailed below.  Hourly Rate:  [[$60 — $60]]]",
+     "source": "posting",
+     "job_id": "greenhouse:coinbase:8175441"
+    },
+    {
+     "hourly_usd": 50.0,
+     "raw": "$50 — $50  [interval from context: ...r this position can range as detailed below.  Hourly Rate:  [[$50 — $50]]]",
+     "source": "posting",
+     "job_id": "greenhouse:coinbase:8175510"
+    },
+    {
+     "hourly_usd": 60.0,
+     "raw": "$60 — $60  [interval from context: ...r this position can range as detailed below.  Hourly Rate:  [[$60 — $60]]]",
+     "source": "posting",
+     "job_id": "greenhouse:coinbase:8415869"
+    }
+   ],
+   "median_hourly_usd": 60.0,
+   "sources": [
+    "posting"
+   ],
+   "note": ""
+  },
+  {
+   "company": "Collaborative Robotics",
+   "n_open_jobs": 8,
+   "pay_points": [
+    {
+     "hourly_usd": 37.5,
+     "raw": "$35-40/hr",
+     "source": "posting",
+     "job_id": "ashby:cobot:413b33ca-8093-484e-9fc7-a434ed1e2686"
+    },
+    {
+     "hourly_usd": 52.5,
+     "raw": "$50-$55/hr",
+     "source": "posting",
+     "job_id": "ashby:cobot:4ebb8088-8efe-4944-b8fd-08747ef7db27"
+    },
+    {
+     "hourly_usd": 22.5,
+     "raw": "$20-$25/hr",
+     "source": "posting",
+     "job_id": "ashby:cobot:588be72a-87f1-4c61-80df-19d8656113f7"
+    },
+    {
+     "hourly_usd": 37.5,
+     "raw": "$35-$40/hr",
+     "source": "posting",
+     "job_id": "ashby:cobot:bd756ea5-7cd6-4c43-b9ea-2fc3bce3cca0"
+    },
+    {
+     "hourly_usd": 22.5,
+     "raw": "$20-$25/hr",
+     "source": "posting",
+     "job_id": "ashby:cobot:bd9e3402-4d7f-48ad-8ce8-febb81364b56"
+    },
+    {
+     "hourly_usd": 37.5,
+     "raw": "$35-$40/hr",
+     "source": "posting",
+     "job_id": "ashby:cobot:cf799e53-ad85-46df-b1cd-8ff47b3b0bfa"
+    },
+    {
+     "hourly_usd": 47.5,
+     "raw": "$45-50/hr",
+     "source": "posting",
+     "job_id": "ashby:cobot:dccda7eb-ecb0-4b68-ad18-cc974c6904a5"
+    },
+    {
+     "hourly_usd": 22.5,
+     "raw": "$20-$25/hr",
+     "source": "posting",
+     "job_id": "ashby:cobot:e51cd317-2fa5-4f58-8bd7-e3cd1e6d1f8a"
+    }
+   ],
+   "median_hourly_usd": 37.5,
+   "sources": [
+    "posting"
+   ],
+   "note": ""
+  },
+  {
+   "company": "ConductorAI",
+   "n_open_jobs": 1,
+   "pay_points": [],
+   "median_hourly_usd": null,
+   "sources": [],
+   "note": "no pay found in postings, board APIs, or Levels.fyi"
+  },
+  {
+   "company": "Contoro Robotics",
+   "n_open_jobs": 2,
+   "pay_points": [],
+   "median_hourly_usd": null,
+   "sources": [],
+   "note": "no pay found in postings, board APIs, or Levels.fyi"
+  },
+  {
+   "company": "Courier Health",
+   "n_open_jobs": 1,
+   "pay_points": [
+    {
+     "hourly_usd": 45.0,
+     "raw": "$45 per hour",
+     "source": "posting",
+     "job_id": "greenhouse:courierhealth:5258913007"
+    }
+   ],
+   "median_hourly_usd": 45.0,
+   "sources": [
+    "posting"
+   ],
+   "note": ""
+  },
+  {
+   "company": "Cowboy Space",
+   "n_open_jobs": 1,
+   "pay_points": [
+    {
+     "hourly_usd": 45.0,
+     "raw": "$1,800 weekly",
+     "source": "posting",
+     "job_id": "ashby:cowboyspace:56d1d7e4-fa7e-4c25-aa8b-6828447fc64a"
+    }
+   ],
+   "median_hourly_usd": 45.0,
+   "sources": [
+    "posting"
+   ],
+   "note": ""
+  },
+  {
+   "company": "Crest Industries",
+   "n_open_jobs": 2,
+   "pay_points": [],
+   "median_hourly_usd": null,
+   "sources": [],
+   "note": "no pay found in postings, board APIs, or Levels.fyi"
+  },
+  {
+   "company": "Cyvl",
+   "n_open_jobs": 2,
+   "pay_points": [
+    {
+     "hourly_usd": 27.5,
+     "raw": {
+      "interval": "1 HOUR",
+      "min": 20,
+      "max": 35,
+      "currency": "USD",
+      "summary": "$20 – $35 per hour"
+     },
+     "source": "ashby_api",
+     "job_id": "ashby:cyvl:8bfc4116-b0bb-47f8-bca1-7069a37db328"
+    },
+    {
+     "hourly_usd": 20.0,
+     "raw": {
+      "interval": "1 HOUR",
+      "min": 15,
+      "max": 25,
+      "currency": "USD",
+      "summary": "$15 – $25 per hour"
+     },
+     "source": "ashby_api",
+     "job_id": "ashby:cyvl:f44bb1cf-7100-46f7-b3c2-6d2a566d4b0d"
+    }
+   ],
+   "median_hourly_usd": 23.75,
+   "sources": [
+    "ashby_api"
+   ],
+   "note": ""
+  },
+  {
+   "company": "Databricks",
+   "n_open_jobs": 7,
+   "pay_points": [
+    {
+     "hourly_usd": 56.38,
+     "raw": "$54 — $60 | $51.50 — $60  [interval from context: ...ation is in visit our page here .  SF Bay Area Hourly Rate  [[$54 — $60]]]",
+     "source": "posting",
+     "job_id": "greenhouse:databricks:6865687002"
+    },
+    {
+     "hourly_usd": 57.0,
+     "raw": "$54 — $60  [interval from context: ...ation is in visit our page here .  SF Bay Area Hourly Rate  [[$54 — $60]]]",
+     "source": "posting",
+     "job_id": "greenhouse:databricks:6866538002"
+    },
+    {
+     "hourly_usd": 57.0,
+     "raw": "$54 — $60  [interval from context: ...ation is in visit our page here .  SF Bay Area Hourly Rate  [[$54 — $60]]]",
+     "source": "posting",
+     "job_id": "greenhouse:databricks:7011263002"
+    }
+   ],
+   "median_hourly_usd": 57.0,
+   "sources": [
+    "posting"
+   ],
+   "note": ""
+  },
+  {
+   "company": "Datadog",
+   "n_open_jobs": 2,
+   "pay_points": [
+    {
+     "hourly_usd": 62.5,
+     "raw": "Summer 2027, New York City, NY: $62.50 / hr, $10,833 / mo",
+     "source": "levels_fyi",
+     "url": "https://www.levels.fyi/internships/Datadog/Software-Engineer-Intern/"
+    },
+    {
+     "hourly_usd": 62.5,
+     "raw": "Winter 2027, New York City, NY: $62.50 / hr, $10,833 / mo",
+     "source": "levels_fyi",
+     "url": "https://www.levels.fyi/internships/Datadog/Software-Engineer-Intern/"
+    },
+    {
+     "hourly_usd": 57.29,
+     "raw": "Summer 2026, New York City, NY: $57.29 / hr, $9,931 / mo",
+     "source": "levels_fyi",
+     "url": "https://www.levels.fyi/internships/Datadog/Software-Engineer-Intern/"
+    },
+    {
+     "hourly_usd": 57.29,
+     "raw": "Winter 2026, New York City, NY: $57.29 / hr, $9,931 / mo",
+     "source": "levels_fyi",
+     "url": "https://www.levels.fyi/internships/Datadog/Software-Engineer-Intern/"
+    },
+    {
+     "hourly_usd": 57.29,
+     "raw": "Summer 2025, Boston, MA: $57.29 / hr, $9,931 / mo",
+     "source": "levels_fyi",
+     "url": "https://www.levels.fyi/internships/Datadog/Software-Engineer-Intern/"
+    },
+    {
+     "hourly_usd": 57.0,
+     "raw": "Summer 2025, New York City, NY: $57.00 / hr, $9,880 / mo",
+     "source": "levels_fyi",
+     "url": "https://www.levels.fyi/internships/Datadog/Software-Engineer-Intern/"
+    },
+    {
+     "hourly_usd": 57.0,
+     "raw": "Winter 2025, New York City, NY: $57.00 / hr, $9,880 / mo",
+     "source": "levels_fyi",
+     "url": "https://www.levels.fyi/internships/Datadog/Software-Engineer-Intern/"
+    }
+   ],
+   "median_hourly_usd": 57.29,
+   "sources": [
+    "levels_fyi"
+   ],
+   "note": "Levels.fyi: US self-reported SWE intern pay, 2025-2027 entries only"
+  },
+  {
+   "company": "Domino",
+   "n_open_jobs": 2,
+   "pay_points": [
+    {
+     "hourly_usd": 52.5,
+     "raw": "$50 — $55  [interval from context: ...e provided during the interview process.  Intern Pay Range  [[$50 — $55]]]",
+     "source": "posting",
+     "job_id": "greenhouse:dominodatalab:7992534"
+    },
+    {
+     "hourly_usd": 52.5,
+     "raw": "$50 — $55  [interval from context: ...e provided during the interview process.  Intern Pay Range  [[$50 — $55]]]",
+     "source": "posting",
+     "job_id": "greenhouse:dominodatalab:7992560"
+    }
+   ],
+   "median_hourly_usd": 52.5,
+   "sources": [
+    "posting"
+   ],
+   "note": ""
+  },
+  {
+   "company": "DV Trading",
+   "n_open_jobs": 7,
+   "pay_points": [
+    {
+     "hourly_usd": 50.0,
+     "raw": "$50.00 per hour",
+     "source": "posting",
+     "job_id": "greenhouse:dvtrading:4719119005"
+    },
+    {
+     "hourly_usd": 45.0,
+     "raw": "$40.00-$50.00 per hour",
+     "source": "posting",
+     "job_id": "greenhouse:dvtrading:4732429005"
+    },
+    {
+     "hourly_usd": 50.0,
+     "raw": "$50.00 per hour",
+     "source": "posting",
+     "job_id": "greenhouse:dvtrading:4733138005"
+    }
+   ],
+   "median_hourly_usd": 50.0,
+   "sources": [
+    "posting"
+   ],
+   "note": ""
+  },
+  {
+   "company": "Dynamic Catholic",
+   "n_open_jobs": 1,
+   "pay_points": [],
+   "median_hourly_usd": null,
+   "sources": [],
+   "note": "no pay found in postings, board APIs, or Levels.fyi"
+  },
+  {
+   "company": "Element Biosciences",
+   "n_open_jobs": 3,
+   "pay_points": [
+    {
+     "hourly_usd": 32.5,
+     "raw": "$25 - 40/hr",
+     "source": "posting",
+     "job_id": "greenhouse:elementbiosciences:6293625004"
+    },
+    {
+     "hourly_usd": 32.5,
+     "raw": "$25 - 40/hr",
+     "source": "posting",
+     "job_id": "greenhouse:elementbiosciences:6293645004"
+    },
+    {
+     "hourly_usd": 32.5,
+     "raw": "$25 - 40/hr",
+     "source": "posting",
+     "job_id": "greenhouse:elementbiosciences:6293648004"
+    }
+   ],
+   "median_hourly_usd": 32.5,
+   "sources": [
+    "posting"
+   ],
+   "note": ""
+  },
+  {
+   "company": "Etched",
+   "n_open_jobs": 4,
+   "pay_points": [
+    {
+     "hourly_usd": 100.0,
+     "raw": "Etched.ai, San Jose, CA, Winter / 2027: $100.00 / hr, $17,333 / mo",
+     "source": "levels_fyi",
+     "url": "https://www.levels.fyi/internships/"
+    }
+   ],
+   "median_hourly_usd": 100.0,
+   "sources": [
+    "levels_fyi"
+   ],
+   "note": "Levels.fyi point read from the /internships/ listing table; company page returned 403"
+  },
+  {
+   "company": "Eulerity",
+   "n_open_jobs": 8,
+   "pay_points": [
+    {
+     "hourly_usd": 19.0,
+     "raw": "$18-$20/hour",
+     "source": "posting",
+     "job_id": "greenhouse:eulerity:4709040006"
+    },
+    {
+     "hourly_usd": 19.0,
+     "raw": "$18.00 – $20.00 / hour | $18 to $20 per hour",
+     "source": "posting",
+     "job_id": "greenhouse:eulerity:4722871006"
+    },
+    {
+     "hourly_usd": 19.0,
+     "raw": "$18 to $20 per hour",
+     "source": "posting",
+     "job_id": "greenhouse:eulerity:4728431006"
+    },
+    {
+     "hourly_usd": 19.0,
+     "raw": "$18 to $20 per hour",
+     "source": "posting",
+     "job_id": "greenhouse:eulerity:4732314006"
+    },
+    {
+     "hourly_usd": 19.0,
+     "raw": "$18.00 –$20.00 per hour | $18 to $20 per hour",
+     "source": "posting",
+     "job_id": "greenhouse:eulerity:4733509006"
+    },
+    {
+     "hourly_usd": 19.0,
+     "raw": "$18 - $20 per hour | $18 - 20 per hour",
+     "source": "posting",
+     "job_id": "greenhouse:eulerity:4735861006"
+    },
+    {
+     "hourly_usd": 19.0,
+     "raw": "$18 - $20 per hour",
+     "source": "posting",
+     "job_id": "greenhouse:eulerity:4737530006"
+    },
+    {
+     "hourly_usd": 19.0,
+     "raw": "$18 - $20 per hour",
+     "source": "posting",
+     "job_id": "greenhouse:eulerity:4737533006"
+    }
+   ],
+   "median_hourly_usd": 19.0,
+   "sources": [
+    "posting"
+   ],
+   "note": ""
+  },
+  {
+   "company": "Everpure",
+   "n_open_jobs": 1,
+   "pay_points": [
+    {
+     "hourly_usd": 53.37,
+     "raw": "$8,500 — $10,000",
+     "source": "posting",
+     "job_id": "greenhouse:purestorage:8249749"
+    }
+   ],
+   "median_hourly_usd": 53.37,
+   "sources": [
+    "posting"
+   ],
+   "note": "posting says 'annual base salary range' but values are monthly-sized ($8,500-$10,000); read as monthly"
+  },
+  {
+   "company": "Exa",
+   "n_open_jobs": 1,
+   "pay_points": [
+    {
+     "hourly_usd": 72.12,
+     "raw": {
+      "interval": "1 YEAR",
+      "min": 100000,
+      "max": 200000,
+      "currency": "USD",
+      "summary": "$100K – $200K"
+     },
+     "source": "ashby_api",
+     "job_id": "ashby:exa:a9e01521-66f1-481b-89da-ec01d4620f16"
+    }
+   ],
+   "median_hourly_usd": 72.12,
+   "sources": [
+    "ashby_api"
+   ],
+   "note": ""
+  },
+  {
+   "company": "Figma",
+   "n_open_jobs": 5,
+   "pay_points": [
+    {
+     "hourly_usd": 55.0,
+     "raw": "$55 — $55  [interval from context: ...t to change and may be modified in the future.  Internship  [[$55 — $55]]]",
+     "source": "posting",
+     "job_id": "greenhouse:figma:6143238004"
+    },
+    {
+     "hourly_usd": 68.0,
+     "raw": "$68 — $68  [interval from context: ...t to change and may be modified in the future.  Internship  [[$68 — $68]]]",
+     "source": "posting",
+     "job_id": "greenhouse:figma:6200626004"
+    },
+    {
+     "hourly_usd": 74.0,
+     "raw": "$74 — $74  [interval from context: ...t to change and may be modified in the future.  Internship  [[$74 — $74]]]",
+     "source": "posting",
+     "job_id": "greenhouse:figma:6207801004"
+    },
+    {
+     "hourly_usd": 74.0,
+     "raw": "$74 — $74  [interval from context: ...t to change and may be modified in the future.  Internship  [[$74 — $74]]]",
+     "source": "posting",
+     "job_id": "greenhouse:figma:6238015004"
+    }
+   ],
+   "median_hourly_usd": 71.0,
+   "sources": [
+    "posting"
+   ],
+   "note": ""
+  },
+  {
+   "company": "Figure",
+   "n_open_jobs": 4,
+   "pay_points": [
+    {
+     "hourly_usd": 42.5,
+     "raw": "$40.00 to $45.00 per hour",
+     "source": "posting",
+     "job_id": "greenhouse:figureai:4601309006"
+    },
+    {
+     "hourly_usd": 42.5,
+     "raw": "$40.00 to $45.00 per hour",
+     "source": "posting",
+     "job_id": "greenhouse:figureai:4736285006"
+    },
+    {
+     "hourly_usd": 42.5,
+     "raw": "$40.00 to $45.00 per hour",
+     "source": "posting",
+     "job_id": "greenhouse:figureai:4736955006"
+    },
+    {
+     "hourly_usd": 42.5,
+     "raw": "$40.00 to $45.00 per hour",
+     "source": "posting",
+     "job_id": "greenhouse:figureai:4736969006"
+    }
+   ],
+   "median_hourly_usd": 42.5,
+   "sources": [
+    "posting"
+   ],
+   "note": ""
+  },
+  {
+   "company": "First Resonance",
+   "n_open_jobs": 2,
+   "pay_points": [
+    {
+     "hourly_usd": 32.5,
+     "raw": {
+      "interval": "1 HOUR",
+      "min": 30,
+      "max": 35,
+      "currency": "USD",
+      "summary": "$30 – $35 per hour"
+     },
+     "source": "ashby_api",
+     "job_id": "ashby:first-resonance:0c88b508-432d-442d-aa5f-486e08aaf5a7"
+    },
+    {
+     "hourly_usd": 32.5,
+     "raw": {
+      "interval": "1 YEAR",
+      "min": 30,
+      "max": 35,
+      "currency": "USD",
+      "summary": "$30 – $35",
+      "note": "API interval says YEAR but values are hourly-sized; read as per hour"
+     },
+     "source": "ashby_api",
+     "job_id": "ashby:first-resonance:465193ff-26d7-41d1-8202-2b4ecb22ad0a"
+    }
+   ],
+   "median_hourly_usd": 32.5,
+   "sources": [
+    "ashby_api"
+   ],
+   "note": "some API ranges have interval YEAR with hourly-sized values, read as hourly"
+  },
+  {
+   "company": "Formlabs Internships",
+   "n_open_jobs": 1,
+   "pay_points": [
+    {
+     "hourly_usd": 45.63,
+     "raw": "Summer 2027, Somerville, MA: $45.63 / hr, $7,908 / mo",
+     "source": "levels_fyi",
+     "url": "https://www.levels.fyi/internships/Formlabs/Software-Engineer-Intern/"
+    },
+    {
+     "hourly_usd": 48.75,
+     "raw": "Summer 2026, Somerville, MA: $48.75 / hr, $8,450 / mo",
+     "source": "levels_fyi",
+     "url": "https://www.levels.fyi/internships/Formlabs/Software-Engineer-Intern/"
+    },
+    {
+     "hourly_usd": 37.5,
+     "raw": "Spring 2025, Somerville, MA: $37.50 / hr, $6,500 / mo",
+     "source": "levels_fyi",
+     "url": "https://www.levels.fyi/internships/Formlabs/Software-Engineer-Intern/"
+    }
+   ],
+   "median_hourly_usd": 45.63,
+   "sources": [
+    "levels_fyi"
+   ],
+   "note": "Levels.fyi: US self-reported SWE intern pay, 2025-2027 entries only"
+  },
+  {
+   "company": "Forward ",
+   "n_open_jobs": 4,
+   "pay_points": [
+    {
+     "hourly_usd": 40.0,
+     "raw": "$40  [interval from context: ...mer internship based in Santa Clara, with an hourly rate of [[$40]]]",
+     "source": "posting",
+     "job_id": "greenhouse:forwardnetworks:8228732003"
+    },
+    {
+     "hourly_usd": 40.0,
+     "raw": "$40  [interval from context: ...mer internship based in Santa Clara, with an hourly rate of [[$40]]]",
+     "source": "posting",
+     "job_id": "greenhouse:forwardnetworks:8228737003"
+    },
+    {
+     "hourly_usd": 40.0,
+     "raw": "$40  [interval from context: ...mer internship based in Santa Clara, with an hourly rate of [[$40]]]",
+     "source": "posting",
+     "job_id": "greenhouse:forwardnetworks:8228746003"
+    },
+    {
+     "hourly_usd": 40.0,
+     "raw": "$40  [interval from context: ...mer internship based in Santa Clara, with an hourly rate of [[$40]]]",
+     "source": "posting",
+     "job_id": "greenhouse:forwardnetworks:8228749003"
+    }
+   ],
+   "median_hourly_usd": 40.0,
+   "sources": [
+    "posting"
+   ],
+   "note": ""
+  },
+  {
+   "company": "Galaxy",
+   "n_open_jobs": 3,
+   "pay_points": [
+    {
+     "hourly_usd": 55.0,
+     "raw": "$55/hr",
+     "source": "posting",
+     "job_id": "greenhouse:galaxydigitalservices:6250002004"
+    }
+   ],
+   "median_hourly_usd": 55.0,
+   "sources": [
+    "posting"
+   ],
+   "note": ""
+  },
+  {
+   "company": "Garda Capital Partners",
+   "n_open_jobs": 2,
+   "pay_points": [
+    {
+     "hourly_usd": 45.0,
+     "raw": "$45 — $45  [interval from context: ...urly Compensation for this role is expected to be between:  [[$45 — $45]]]",
+     "source": "posting",
+     "job_id": "greenhouse:gardacp:6238021004"
+    },
+    {
+     "hourly_usd": 40.0,
+     "raw": "$40 — $40  [interval from context: ...urly Compensation for this role is expected to be between:  [[$40 — $40]]]",
+     "source": "posting",
+     "job_id": "greenhouse:gardacp:6239821004"
+    }
+   ],
+   "median_hourly_usd": 42.5,
+   "sources": [
+    "posting"
+   ],
+   "note": ""
+  },
+  {
+   "company": "Gecko Robotics",
+   "n_open_jobs": 4,
+   "pay_points": [
+    {
+     "hourly_usd": 60.0,
+     "raw": {
+      "interval": "1 HOUR",
+      "min": 40,
+      "max": 80,
+      "currency": "USD",
+      "summary": "$40 – $80 per hour"
+     },
+     "source": "ashby_api",
+     "job_id": "ashby:gecko-robotics:01138338-ff3c-4982-8ba3-5401386bf082"
+    },
+    {
+     "hourly_usd": 70.0,
+     "raw": {
+      "interval": "1 YEAR",
+      "min": 50,
+      "max": 90,
+      "currency": "USD",
+      "summary": "$50 – $90",
+      "note": "API interval says YEAR but values are hourly-sized; read as per hour"
+     },
+     "source": "ashby_api",
+     "job_id": "ashby:gecko-robotics:c097505b-0a28-4a33-a917-268f463641e8"
+    }
+   ],
+   "median_hourly_usd": 65.0,
+   "sources": [
+    "ashby_api"
+   ],
+   "note": "some API ranges have interval YEAR with hourly-sized values, read as hourly"
+  },
+  {
+   "company": "Geneva Trading",
+   "n_open_jobs": 1,
+   "pay_points": [
+    {
+     "hourly_usd": 37.5,
+     "raw": "$35-40/hr",
+     "source": "posting",
+     "job_id": "greenhouse:genevatrading:5242196007"
+    }
+   ],
+   "median_hourly_usd": 37.5,
+   "sources": [
+    "posting"
+   ],
+   "note": ""
+  },
+  {
+   "company": "GoFundMe",
+   "n_open_jobs": 4,
+   "pay_points": [
+    {
+     "hourly_usd": 35.0,
+     "raw": "$35.00  [interval from context: ...or veteran status.  The hourly rate for this internship is [[$35.00]]]",
+     "source": "posting",
+     "job_id": "greenhouse:gofundme:8380406"
+    },
+    {
+     "hourly_usd": 50.0,
+     "raw": "$50.00  [interval from context: ...ry or veteran status.  The hourly rate for this position is [[$50.00]]]",
+     "source": "posting",
+     "job_id": "greenhouse:gofundme:8380488"
+    },
+    {
+     "hourly_usd": 35.0,
+     "raw": "$35.00  [interval from context: ...or veteran status.  The hourly rate for this internship is [[$35.00]]]",
+     "source": "posting",
+     "job_id": "greenhouse:gofundme:8380612"
+    },
+    {
+     "hourly_usd": 50.0,
+     "raw": "$50.00  [interval from context: ...ry or veteran status.  The hourly rate for this position is [[$50.00]]]",
+     "source": "posting",
+     "job_id": "greenhouse:gofundme:8438752"
+    }
+   ],
+   "median_hourly_usd": 42.5,
+   "sources": [
+    "posting"
+   ],
+   "note": ""
+  },
+  {
+   "company": "Hadrian",
+   "n_open_jobs": 3,
+   "pay_points": [
+    {
+     "hourly_usd": 48.43,
+     "raw": "$46.15 - $50.71  [interval from context: ...Compensation  For this role, the target hourly range is [[$46.15 - $50.71]]]",
+     "source": "posting",
+     "job_id": "ashby:hadrian-automation:02e33109-08c5-4db7-8881-67294c172584"
+    },
+    {
+     "hourly_usd": 48.43,
+     "raw": "$46.15 - $50.71  [interval from context: ...Compensation  For this role, the target hourly range is [[$46.15 - $50.71]]]",
+     "source": "posting",
+     "job_id": "ashby:hadrian-automation:2b0423c6-947d-4226-8d23-90743bd5e63e"
+    },
+    {
+     "hourly_usd": 48.43,
+     "raw": "$46.15 - $50.71  [interval from context: ...Compensation  For this role, the target hourly range is [[$46.15 - $50.71]]]",
+     "source": "posting",
+     "job_id": "ashby:hadrian-automation:f718bcfe-3f5b-4682-a294-697499caf813"
+    }
+   ],
+   "median_hourly_usd": 48.43,
+   "sources": [
+    "posting"
+   ],
+   "note": ""
+  },
+  {
+   "company": "Handshake",
+   "n_open_jobs": 1,
+   "pay_points": [
+    {
+     "hourly_usd": 49.0,
+     "raw": {
+      "interval": "1 HOUR",
+      "min": 49,
+      "max": 49,
+      "currency": "USD",
+      "summary": "$49 per hour"
+     },
+     "source": "ashby_api",
+     "job_id": "ashby:handshake:6741d7db-47e5-4ccf-835c-0abb2d03d774"
+    }
+   ],
+   "median_hourly_usd": 49.0,
+   "sources": [
+    "ashby_api"
+   ],
+   "note": ""
+  },
+  {
+   "company": "Heartflow",
+   "n_open_jobs": 3,
+   "pay_points": [
+    {
+     "hourly_usd": 52.5,
+     "raw": "$45 to $60  [interval from context: ....  A reasonable hourly rate estimate for this internship is [[$45 to $60]]]",
+     "source": "posting",
+     "job_id": "greenhouse:heartflowinc:6263395004"
+    },
+    {
+     "hourly_usd": 52.5,
+     "raw": "$45 to $60  [interval from context: ....  A reasonable hourly rate estimate for this internship is [[$45 to $60]]]",
+     "source": "posting",
+     "job_id": "greenhouse:heartflowinc:6279609004"
+    },
+    {
+     "hourly_usd": 52.5,
+     "raw": "$45 to $60  [interval from context: ...A reasonable hourly rate estimate for this internship is [[$45 to $60]]]",
+     "source": "posting",
+     "job_id": "greenhouse:heartflowinc:6282222004"
+    }
+   ],
+   "median_hourly_usd": 52.5,
+   "sources": [
+    "posting"
+   ],
+   "note": ""
+  },
+  {
+   "company": "Hermeus",
+   "n_open_jobs": 12,
+   "pay_points": [
+    {
+     "hourly_usd": 29.0,
+     "raw": {
+      "interval": "per-hour-wage",
+      "min": 25,
+      "max": 33,
+      "currency": "USD",
+      "summary": null
+     },
+     "source": "lever_api",
+     "job_id": "lever:hermeus:29c10a11-aa02-4d64-83d0-00001cbd3ac0"
+    },
+    {
+     "hourly_usd": 29.0,
+     "raw": {
+      "interval": "per-hour-wage",
+      "min": 25,
+      "max": 33,
+      "currency": "USD",
+      "summary": null
+     },
+     "source": "lever_api",
+     "job_id": "lever:hermeus:445db430-6f81-41cf-847a-56a947afb936"
+    },
+    {
+     "hourly_usd": 29.0,
+     "raw": {
+      "interval": "per-hour-wage",
+      "min": 25,
+      "max": 33,
+      "currency": "USD",
+      "summary": null
+     },
+     "source": "lever_api",
+     "job_id": "lever:hermeus:555263f6-c5ec-4489-ab07-1aea546b70e7"
+    },
+    {
+     "hourly_usd": 29.0,
+     "raw": {
+      "interval": "per-hour-wage",
+      "min": 25,
+      "max": 33,
+      "currency": "USD",
+      "summary": null
+     },
+     "source": "lever_api",
+     "job_id": "lever:hermeus:5b08e2df-c9db-4831-aece-67d89e744796"
+    },
+    {
+     "hourly_usd": 29.0,
+     "raw": {
+      "interval": "per-hour-wage",
+      "min": 25,
+      "max": 33,
+      "currency": "USD",
+      "summary": null
+     },
+     "source": "lever_api",
+     "job_id": "lever:hermeus:643fd7b7-9015-43a1-aa2b-a54f117b403c"
+    },
+    {
+     "hourly_usd": 29.0,
+     "raw": {
+      "interval": "per-hour-wage",
+      "min": 25,
+      "max": 33,
+      "currency": "USD",
+      "summary": null
+     },
+     "source": "lever_api",
+     "job_id": "lever:hermeus:6b65768c-a8b2-4c77-8d5f-f407e32bb878"
+    },
+    {
+     "hourly_usd": 29.0,
+     "raw": {
+      "interval": "per-hour-wage",
+      "min": 25,
+      "max": 33,
+      "currency": "USD",
+      "summary": null
+     },
+     "source": "lever_api",
+     "job_id": "lever:hermeus:9229aa88-f54d-4ecd-85ee-b31f53b4207d"
+    },
+    {
+     "hourly_usd": 29.0,
+     "raw": {
+      "interval": "per-hour-wage",
+      "min": 25,
+      "max": 33,
+      "currency": "USD",
+      "summary": null
+     },
+     "source": "lever_api",
+     "job_id": "lever:hermeus:943f51e4-5b26-432c-ae85-de5f43cadb86"
+    },
+    {
+     "hourly_usd": 29.0,
+     "raw": {
+      "interval": "per-hour-wage",
+      "min": 25,
+      "max": 33,
+      "currency": "USD",
+      "summary": null
+     },
+     "source": "lever_api",
+     "job_id": "lever:hermeus:944918b0-17ca-46ec-9413-5acd7086addf"
+    },
+    {
+     "hourly_usd": 29.0,
+     "raw": {
+      "interval": "per-hour-wage",
+      "min": 25,
+      "max": 33,
+      "currency": "USD",
+      "summary": null
+     },
+     "source": "lever_api",
+     "job_id": "lever:hermeus:d2651ecb-9aab-4d84-8e69-cbcf7cece28d"
+    },
+    {
+     "hourly_usd": 29.0,
+     "raw": {
+      "interval": "per-hour-wage",
+      "min": 25,
+      "max": 33,
+      "currency": "USD",
+      "summary": null
+     },
+     "source": "lever_api",
+     "job_id": "lever:hermeus:d40446ee-40a9-4bb0-a3a8-a4a189b74630"
+    },
+    {
+     "hourly_usd": 29.0,
+     "raw": {
+      "interval": "per-hour-wage",
+      "min": 25,
+      "max": 33,
+      "currency": "USD",
+      "summary": null
+     },
+     "source": "lever_api",
+     "job_id": "lever:hermeus:d87ed913-affc-475e-b721-c5b5f11c3c7b"
+    }
+   ],
+   "median_hourly_usd": 29.0,
+   "sources": [
+    "lever_api"
+   ],
+   "note": ""
+  },
+  {
+   "company": "Heron Power",
+   "n_open_jobs": 6,
+   "pay_points": [],
+   "median_hourly_usd": null,
+   "sources": [],
+   "note": "no pay found in postings, board APIs, or Levels.fyi; Levels.fyi intern page not available (HTTP 403)"
+  },
+  {
+   "company": "HP IQ",
+   "n_open_jobs": 2,
+   "pay_points": [
+    {
+     "hourly_usd": 45.0,
+     "raw": "$40.00–$50.00 per hour",
+     "source": "posting",
+     "job_id": "greenhouse:hpiq:6114741004"
+    },
+    {
+     "hourly_usd": 45.0,
+     "raw": "$40.00–$50.00 per hour",
+     "source": "posting",
+     "job_id": "greenhouse:hpiq:6114781004"
+    }
+   ],
+   "median_hourly_usd": 45.0,
+   "sources": [
+    "posting"
+   ],
+   "note": ""
+  },
+  {
+   "company": "HRL Laboratories",
+   "n_open_jobs": 1,
+   "pay_points": [
+    {
+     "hourly_usd": 45.5,
+     "raw": "$43 - $48 per hour",
+     "source": "posting",
+     "job_id": "lever:dodmg:c83a4640-9804-4c03-9964-f148665318c4"
+    }
+   ],
+   "median_hourly_usd": 45.5,
+   "sources": [
+    "posting"
+   ],
+   "note": ""
+  },
+  {
+   "company": "Humble Robotics",
+   "n_open_jobs": 2,
+   "pay_points": [],
+   "median_hourly_usd": null,
+   "sources": [],
+   "note": "no pay found in postings, board APIs, or Levels.fyi"
+  },
+  {
+   "company": "Hypercubic",
+   "n_open_jobs": 1,
+   "pay_points": [],
+   "median_hourly_usd": null,
+   "sources": [],
+   "note": "no pay found in postings, board APIs, or Levels.fyi"
+  },
+  {
+   "company": "Immuta",
+   "n_open_jobs": 1,
+   "pay_points": [
+    {
+     "hourly_usd": 27.5,
+     "raw": {
+      "interval": "per-hour-wage",
+      "min": 25,
+      "max": 30,
+      "currency": "USD",
+      "summary": null
+     },
+     "source": "lever_api",
+     "job_id": "lever:immuta:3c4cb235-6138-4a50-add2-666a5216427e"
+    }
+   ],
+   "median_hourly_usd": 27.5,
+   "sources": [
+    "lever_api"
+   ],
+   "note": ""
+  },
+  {
+   "company": "Instacart",
+   "n_open_jobs": 3,
+   "pay_points": [
+    {
+     "hourly_usd": 39.83,
+     "raw": "$40 — $45 | $38.46 — $42.98 | $36.92 — $40.96 | $33.08 — $37.54  [interval from context: ...a successful candidate are listed below.   CA, NY, CT, NJ  [[$40 — $45]]]",
+     "source": "posting",
+     "job_id": "greenhouse:instacart:8487902"
+    },
+    {
+     "hourly_usd": 39.83,
+     "raw": "$40 — $45 | $38.46 — $42.98 | $36.92 — $40.96 | $33.08 — $37.54  [interval from context: ...a successful candidate are listed below.   CA, NY, CT, NJ  [[$40 — $45]]]",
+     "source": "posting",
+     "job_id": "greenhouse:instacart:8487972"
+    },
+    {
+     "hourly_usd": 36.76,
+     "raw": "$36.80 — $41.40 | $35.33 — $39.75 | $33.86 — $38.09 | $30.55 — $34.37  [interval from context: ...a successful candidate are listed below.   CA, NY, CT, NJ  [[$36.80 — $41.40]]]",
+     "source": "posting",
+     "job_id": "greenhouse:instacart:8488275"
+    }
+   ],
+   "median_hourly_usd": 39.83,
+   "sources": [
+    "posting"
+   ],
+   "note": ""
+  },
+  {
+   "company": "Inversion",
+   "n_open_jobs": 3,
+   "pay_points": [
+    {
+     "hourly_usd": 39.5,
+     "raw": "$38-$41  [interval from context: ...lifornia annual base hourly rate for this role is currently [[$38-$41]]]",
+     "source": "posting",
+     "job_id": "greenhouse:inversionspace:4743497005"
+    },
+    {
+     "hourly_usd": 39.5,
+     "raw": "$38-$41  [interval from context: ...lifornia annual base hourly rate for this role is currently [[$38-$41]]]",
+     "source": "posting",
+     "job_id": "greenhouse:inversionspace:4744391005"
+    },
+    {
+     "hourly_usd": 39.5,
+     "raw": "$38-$41  [interval from context: ...lifornia annual base hourly rate for this role is currently [[$38-$41]]]",
+     "source": "posting",
+     "job_id": "greenhouse:inversionspace:4745083005"
+    }
+   ],
+   "median_hourly_usd": 39.5,
+   "sources": [
+    "posting"
+   ],
+   "note": ""
+  },
+  {
+   "company": "Kira",
+   "n_open_jobs": 2,
+   "pay_points": [],
+   "median_hourly_usd": null,
+   "sources": [],
+   "note": "no pay found in postings, board APIs, or Levels.fyi"
+  },
+  {
+   "company": "Kognitos",
+   "n_open_jobs": 1,
+   "pay_points": [
+    {
+     "hourly_usd": 20.19,
+     "raw": {
+      "interval": "1 MONTH",
+      "min": 3000,
+      "max": 4000,
+      "currency": "USD",
+      "summary": "$3K – $4K per month"
+     },
+     "source": "ashby_api",
+     "job_id": "ashby:Kognitos:a3c5bd4c-f6fb-4eb0-b943-e0e1a1d878c5"
+    }
+   ],
+   "median_hourly_usd": 20.19,
+   "sources": [
+    "ashby_api"
+   ],
+   "note": ""
+  },
+  {
+   "company": "Lila Sciences",
+   "n_open_jobs": 5,
+   "pay_points": [],
+   "median_hourly_usd": null,
+   "sources": [],
+   "note": "no pay found in postings, board APIs, or Levels.fyi; Levels.fyi intern page not available (HTTP 403)"
+  },
+  {
+   "company": "Lyft",
+   "n_open_jobs": 10,
+   "pay_points": [
+    {
+     "hourly_usd": 60.0,
+     "raw": "$58-$62/hour",
+     "source": "posting",
+     "job_id": "greenhouse:lyft:8767723002"
+    },
+    {
+     "hourly_usd": 60.0,
+     "raw": "$58-$62/hour",
+     "source": "posting",
+     "job_id": "greenhouse:lyft:8796124002"
+    },
+    {
+     "hourly_usd": 35.0,
+     "raw": "$34-$36/hour",
+     "source": "posting",
+     "job_id": "greenhouse:lyft:8817930002"
+    },
+    {
+     "hourly_usd": 66.5,
+     "raw": "$65-$68/hour",
+     "source": "posting",
+     "job_id": "greenhouse:lyft:8817974002"
+    },
+    {
+     "hourly_usd": 66.0,
+     "raw": "$64-$68/hour",
+     "source": "posting",
+     "job_id": "greenhouse:lyft:8843341002"
+    }
+   ],
+   "median_hourly_usd": 60.0,
+   "sources": [
+    "posting"
+   ],
+   "note": ""
+  },
+  {
+   "company": "Match Group",
+   "n_open_jobs": 6,
+   "pay_points": [
+    {
+     "hourly_usd": 47.0,
+     "raw": {
+      "interval": "per-hour-wage",
+      "min": 47,
+      "max": 47,
+      "currency": "USD",
+      "summary": null
+     },
+     "source": "lever_api",
+     "job_id": "lever:matchgroup:54a814d1-9a73-43d7-a266-c933ffd99ce3"
+    },
+    {
+     "hourly_usd": 43.0,
+     "raw": {
+      "interval": "per-hour-wage",
+      "min": 43,
+      "max": 43,
+      "currency": "USD",
+      "summary": null
+     },
+     "source": "lever_api",
+     "job_id": "lever:matchgroup:573621f6-9931-4e39-840a-1d04171be2ff"
+    },
+    {
+     "hourly_usd": 47.0,
+     "raw": {
+      "interval": "per-hour-wage",
+      "min": 47,
+      "max": 47,
+      "currency": "USD",
+      "summary": null
+     },
+     "source": "lever_api",
+     "job_id": "lever:matchgroup:860a839a-5be3-44dc-916f-eb2e71d67d72"
+    },
+    {
+     "hourly_usd": 47.0,
+     "raw": {
+      "interval": "per-hour-wage",
+      "min": 47,
+      "max": 47,
+      "currency": "USD",
+      "summary": null
+     },
+     "source": "lever_api",
+     "job_id": "lever:matchgroup:cda906dd-c02a-4bbc-b533-1636d58958ef"
+    },
+    {
+     "hourly_usd": 47.0,
+     "raw": {
+      "interval": "per-hour-wage",
+      "min": 47,
+      "max": 47,
+      "currency": "USD",
+      "summary": null
+     },
+     "source": "lever_api",
+     "job_id": "lever:matchgroup:f0e29495-4dd2-4bc5-9ceb-31d36f0b5a9d"
+    }
+   ],
+   "median_hourly_usd": 47.0,
+   "sources": [
+    "lever_api"
+   ],
+   "note": ""
+  },
+  {
+   "company": "Metalenz",
+   "n_open_jobs": 1,
+   "pay_points": [
+    {
+     "hourly_usd": 40.39,
+     "raw": {
+      "interval": "1 MONTH",
+      "min": 5500,
+      "max": 8500,
+      "currency": "USD",
+      "summary": "$5.5K – $8.5K per month"
+     },
+     "source": "ashby_api",
+     "job_id": "ashby:metalenz:979c12dd-e71a-41b5-9c5f-a0d7204a22f6"
+    }
+   ],
+   "median_hourly_usd": 40.39,
+   "sources": [
+    "ashby_api"
+   ],
+   "note": ""
+  },
+  {
+   "company": "Minitab ",
+   "n_open_jobs": 4,
+   "pay_points": [],
+   "median_hourly_usd": null,
+   "sources": [],
+   "note": "no pay found in postings, board APIs, or Levels.fyi; Levels.fyi page exists but pay cells blank"
+  },
+  {
+   "company": "Moloco",
+   "n_open_jobs": 3,
+   "pay_points": [
+    {
+     "hourly_usd": 63.05,
+     "raw": "$116,000 — $160,080 | $104,400 — $144,072",
+     "source": "posting",
+     "job_id": "greenhouse:moloco:8220100003"
+    },
+    {
+     "hourly_usd": 67.39,
+     "raw": "$124,000 — $171,120 | $111,600 — $154,008",
+     "source": "posting",
+     "job_id": "greenhouse:moloco:8220103003"
+    }
+   ],
+   "median_hourly_usd": 65.22,
+   "sources": [
+    "posting"
+   ],
+   "note": "posting labels ranges 'Monthly' but values are annual-sized ($116k-$171k); read as annual /2080; Region C range malformed and dropped"
+  },
+  {
+   "company": "Muon Space",
+   "n_open_jobs": 4,
+   "pay_points": [
+    {
+     "hourly_usd": 40.0,
+     "raw": "$40/hour",
+     "source": "posting",
+     "job_id": "greenhouse:muonspace:5247725007"
+    },
+    {
+     "hourly_usd": 40.0,
+     "raw": "$40/hour",
+     "source": "posting",
+     "job_id": "greenhouse:muonspace:5253474007"
+    },
+    {
+     "hourly_usd": 40.0,
+     "raw": "$40/hour",
+     "source": "posting",
+     "job_id": "greenhouse:muonspace:5256288007"
+    },
+    {
+     "hourly_usd": 40.0,
+     "raw": "$40/hour",
+     "source": "posting",
+     "job_id": "greenhouse:muonspace:5293973007"
+    }
+   ],
+   "median_hourly_usd": 40.0,
+   "sources": [
+    "posting"
+   ],
+   "note": ""
+  },
+  {
+   "company": "Neptune Medical",
+   "n_open_jobs": 3,
+   "pay_points": [
+    {
+     "hourly_usd": 41.5,
+     "raw": "$38.00 - $45.00 /hour",
+     "source": "posting",
+     "job_id": "greenhouse:neptunemedical:4756286005"
+    },
+    {
+     "hourly_usd": 41.5,
+     "raw": "$38.00 - $45.00/hour",
+     "source": "posting",
+     "job_id": "greenhouse:neptunemedical:4759752005"
+    },
+    {
+     "hourly_usd": 44.0,
+     "raw": "$38.00 - $50.00/hour",
+     "source": "posting",
+     "job_id": "greenhouse:neptunemedical:4764895005"
+    }
+   ],
+   "median_hourly_usd": 41.5,
+   "sources": [
+    "posting"
+   ],
+   "note": ""
+  },
+  {
+   "company": "Netic",
+   "n_open_jobs": 1,
+   "pay_points": [
+    {
+     "hourly_usd": 76.92,
+     "raw": {
+      "interval": "1 YEAR",
+      "min": 145000,
+      "max": 175000,
+      "currency": "USD",
+      "summary": "$145K – $175K"
+     },
+     "source": "ashby_api",
+     "job_id": "ashby:netic:4fdf0ad2-7cc7-465d-8045-80adf42e90f1"
+    }
+   ],
+   "median_hourly_usd": 76.92,
+   "sources": [
+    "ashby_api"
+   ],
+   "note": ""
+  },
+  {
+   "company": "Nooks",
+   "n_open_jobs": 1,
+   "pay_points": [
+    {
+     "hourly_usd": 57.69,
+     "raw": "$120,000 annual",
+     "source": "posting",
+     "job_id": "ashby:nooks:ae2fb7a5-d854-48a3-9948-9585143602eb"
+    }
+   ],
+   "median_hourly_usd": 57.69,
+   "sources": [
+    "posting"
+   ],
+   "note": ""
+  },
+  {
+   "company": "Notion",
+   "n_open_jobs": 3,
+   "pay_points": [
+    {
+     "hourly_usd": 57.0,
+     "raw": "$57/hr",
+     "source": "posting",
+     "job_id": "ashby:notion:27090d0f-07d3-419b-adaa-837b5e22f947"
+    },
+    {
+     "hourly_usd": 57.0,
+     "raw": "$57/hr",
+     "source": "posting",
+     "job_id": "ashby:notion:3fba1c39-c5cb-47d7-9ad2-1cec4d7e9d0c"
+    },
+    {
+     "hourly_usd": 57.0,
+     "raw": "$57/hr",
+     "source": "posting",
+     "job_id": "ashby:notion:43ffba97-b64a-4c6a-ac13-c803253c9413"
+    }
+   ],
+   "median_hourly_usd": 57.0,
+   "sources": [
+    "posting"
+   ],
+   "note": ""
+  },
+  {
+   "company": "Pacific Fusion",
+   "n_open_jobs": 4,
+   "pay_points": [
+    {
+     "hourly_usd": 39.0,
+     "raw": "$30 — $48  [interval from context: ...ed work environment  An unforgettable summer!  Pay Range:   [[$30 — $48]]]",
+     "source": "posting",
+     "job_id": "greenhouse:pacificfusion:4505556009"
+    },
+    {
+     "hourly_usd": 39.0,
+     "raw": "$30 — $48  [interval from context: ...summer working on systems that truly matter!  Pay Range:   [[$30 — $48]]]",
+     "source": "posting",
+     "job_id": "greenhouse:pacificfusion:4505668009"
+    },
+    {
+     "hourly_usd": 39.0,
+     "raw": "$30 — $48  [interval from context: ...ed work environment  An unforgettable summer!  Pay Range:   [[$30 — $48]]]",
+     "source": "posting",
+     "job_id": "greenhouse:pacificfusion:4505980009"
+    },
+    {
+     "hourly_usd": 39.0,
+     "raw": "$30 — $48  [interval from context: ...ed work environment  An unforgettable summer!  Pay Range:   [[$30 — $48]]]",
+     "source": "posting",
+     "job_id": "greenhouse:pacificfusion:4556920009"
+    }
+   ],
+   "median_hourly_usd": 39.0,
+   "sources": [
+    "posting"
+   ],
+   "note": ""
+  },
+  {
+   "company": "Palantir",
+   "n_open_jobs": 36,
+   "pay_points": [
+    {
+     "hourly_usd": 60.58,
+     "raw": "$10,500/month",
+     "source": "posting",
+     "job_id": "lever:palantir:130ee501-bd22-4d44-b651-39581ef97743"
+    },
+    {
+     "hourly_usd": 57.69,
+     "raw": "$10,000/month",
+     "source": "posting",
+     "job_id": "lever:palantir:315f695d-04d1-4a9a-848e-cb2bec7a997e"
+    },
+    {
+     "hourly_usd": 60.58,
+     "raw": "$10,500/month",
+     "source": "posting",
+     "job_id": "lever:palantir:373367a9-3160-49d8-b7af-2efec062fad1"
+    },
+    {
+     "hourly_usd": 60.58,
+     "raw": "$10,500/month",
+     "source": "posting",
+     "job_id": "lever:palantir:373eb939-6f57-4836-8479-be79a5e07249"
+    },
+    {
+     "hourly_usd": 60.58,
+     "raw": "$10,500/month",
+     "source": "posting",
+     "job_id": "lever:palantir:37964982-9b4c-471e-a1d8-fb8f45d7f116"
+    },
+    {
+     "hourly_usd": 60.58,
+     "raw": "$10,500/month",
+     "source": "posting",
+     "job_id": "lever:palantir:3ab9e715-1ea9-4c6c-ad50-7340eac14e86"
+    },
+    {
+     "hourly_usd": 60.58,
+     "raw": "$10,500/month",
+     "source": "posting",
+     "job_id": "lever:palantir:3e59369e-1392-42f2-8d03-86648e87e963"
+    },
+    {
+     "hourly_usd": 60.58,
+     "raw": "$10,500/month",
+     "source": "posting",
+     "job_id": "lever:palantir:45e4617d-d658-4b30-8dc9-378ca84a027a"
+    },
+    {
+     "hourly_usd": 47.31,
+     "raw": "$5,900 - $10,500/month",
+     "source": "posting",
+     "job_id": "lever:palantir:5c4c65c5-77da-4d36-856c-4ade87631019"
+    },
+    {
+     "hourly_usd": 47.31,
+     "raw": "$5,900 - $10,500/month",
+     "source": "posting",
+     "job_id": "lever:palantir:5c7bb70c-83ea-43e7-8055-0c8f319f4333"
+    },
+    {
+     "hourly_usd": 47.31,
+     "raw": "$5,900 - $10,500/month",
+     "source": "posting",
+     "job_id": "lever:palantir:655f9937-a4ce-4e7d-80e2-a6659af07329"
+    },
+    {
+     "hourly_usd": 47.31,
+     "raw": "$5,900 - $10,500/month",
+     "source": "posting",
+     "job_id": "lever:palantir:75cc1c09-8ebd-44c8-b3bc-d122cd1fecb3"
+    },
+    {
+     "hourly_usd": 60.58,
+     "raw": "$10,500/month",
+     "source": "posting",
+     "job_id": "lever:palantir:7d69cf8a-06fd-4f05-bd84-27149db29c4d"
+    },
+    {
+     "hourly_usd": 60.58,
+     "raw": "$10,500/month",
+     "source": "posting",
+     "job_id": "lever:palantir:8bcf4f33-0a79-4248-bbfd-49ac4be9dd8e"
+    },
+    {
+     "hourly_usd": 60.58,
+     "raw": "$10,500/month",
+     "source": "posting",
+     "job_id": "lever:palantir:a483f41b-0da9-42ea-8ed6-cbf6eb93cc6d"
+    },
+    {
+     "hourly_usd": 57.69,
+     "raw": "$10,000/month",
+     "source": "posting",
+     "job_id": "lever:palantir:ac0dc094-2480-43c2-8495-26ade227ff4f"
+    },
+    {
+     "hourly_usd": 60.58,
+     "raw": "$10,500/month",
+     "source": "posting",
+     "job_id": "lever:palantir:b229baac-494b-4a0d-9a13-2e38806e06f3"
+    },
+    {
+     "hourly_usd": 57.69,
+     "raw": "$10,000/month",
+     "source": "posting",
+     "job_id": "lever:palantir:b3d81928-6c26-432f-8a0a-36602c2eefcb"
+    },
+    {
+     "hourly_usd": 60.58,
+     "raw": "$10,500/month",
+     "source": "posting",
+     "job_id": "lever:palantir:bdcfb29f-4f27-42de-933f-7f83a359b9f0"
+    },
+    {
+     "hourly_usd": 60.58,
+     "raw": "$10,500/month",
+     "source": "posting",
+     "job_id": "lever:palantir:cd64bcd4-50bb-4aeb-a135-4e0487ffd312"
+    },
+    {
+     "hourly_usd": 60.58,
+     "raw": "$10,500/month",
+     "source": "posting",
+     "job_id": "lever:palantir:da774f81-c98c-4dcf-9b9c-949fd7d90a13"
+    },
+    {
+     "hourly_usd": 57.69,
+     "raw": "$10,000/month",
+     "source": "posting",
+     "job_id": "lever:palantir:e0010393-c300-446f-bf67-fa2ef067f16f"
+    },
+    {
+     "hourly_usd": 60.58,
+     "raw": "$10,500/month",
+     "source": "posting",
+     "job_id": "lever:palantir:e27af7ab-41fc-40c9-b31d-02c6cb1c505c"
+    },
+    {
+     "hourly_usd": 47.31,
+     "raw": "$5,900 - $10,500/month",
+     "source": "posting",
+     "job_id": "lever:palantir:e6789b17-62fb-4226-a079-f8c17ff19e2d"
+    },
+    {
+     "hourly_usd": 57.69,
+     "raw": "$10,000/month",
+     "source": "posting",
+     "job_id": "lever:palantir:e6ff8bf2-135e-474d-ad37-24f490ae1dd2"
+    },
+    {
+     "hourly_usd": 60.58,
+     "raw": "$10,500/month",
+     "source": "posting",
+     "job_id": "lever:palantir:eb496d6a-a960-43d3-a09b-e3843052f54e"
+    },
+    {
+     "hourly_usd": 60.58,
+     "raw": "$10,500/month",
+     "source": "posting",
+     "job_id": "lever:palantir:ef725594-42dd-4f0d-ba8e-df8179dbc6cb"
+    },
+    {
+     "hourly_usd": 60.58,
+     "raw": "$10,500/month",
+     "source": "posting",
+     "job_id": "lever:palantir:f17e98d0-046a-4e6e-9d65-ed0b12dd0ff7"
+    },
+    {
+     "hourly_usd": 60.58,
+     "raw": "$10,500/month",
+     "source": "posting",
+     "job_id": "lever:palantir:f221738b-e97c-4ce3-a12a-17ada2b855e4"
+    }
+   ],
+   "median_hourly_usd": 60.58,
+   "sources": [
+    "posting"
+   ],
+   "note": ""
+  },
+  {
+   "company": "Parallel Systems",
+   "n_open_jobs": 1,
+   "pay_points": [
+    {
+     "hourly_usd": 50.0,
+     "raw": "$50 — $50  [interval from context: ...equity or benefits, if applicable.   Target Hourly Range:  [[$50 — $50]]]",
+     "source": "posting",
+     "job_id": "greenhouse:parallel:5275690007"
+    }
+   ],
+   "median_hourly_usd": 50.0,
+   "sources": [
+    "posting"
+   ],
+   "note": ""
+  },
+  {
+   "company": "Pinterest",
+   "n_open_jobs": 10,
+   "pay_points": [
+    {
+     "hourly_usd": 63.46,
+     "raw": "$11,000 monthly",
+     "source": "posting",
+     "job_id": "greenhouse:pinterest:8138090"
+    },
+    {
+     "hourly_usd": 63.46,
+     "raw": "$11,000 monthly",
+     "source": "posting",
+     "job_id": "greenhouse:pinterest:8138097"
+    },
+    {
+     "hourly_usd": 69.81,
+     "raw": "$12,100 monthly",
+     "source": "posting",
+     "job_id": "greenhouse:pinterest:8140140"
+    },
+    {
+     "hourly_usd": 69.81,
+     "raw": "$12,100 monthly",
+     "source": "posting",
+     "job_id": "greenhouse:pinterest:8140169"
+    },
+    {
+     "hourly_usd": 55.53,
+     "raw": "$8,250 - $11,000 monthly",
+     "source": "posting",
+     "job_id": "greenhouse:pinterest:8443043"
+    }
+   ],
+   "median_hourly_usd": 63.46,
+   "sources": [
+    "posting"
+   ],
+   "note": ""
+  },
+  {
+   "company": "Pivotal",
+   "n_open_jobs": 4,
+   "pay_points": [
+    {
+     "hourly_usd": 32.5,
+     "raw": {
+      "interval": "per-hour-wage",
+      "min": 30,
+      "max": 35,
+      "currency": "USD",
+      "summary": null
+     },
+     "source": "lever_api",
+     "job_id": "lever:pivotal:23e45f4a-ab7f-4d45-9ec8-bae2ced5d583"
+    },
+    {
+     "hourly_usd": 32.5,
+     "raw": {
+      "interval": "per-hour-wage",
+      "min": 30,
+      "max": 35,
+      "currency": "USD",
+      "summary": null
+     },
+     "source": "lever_api",
+     "job_id": "lever:pivotal:2c5e6abf-3244-4e46-9c18-fab3fc1c050d"
+    },
+    {
+     "hourly_usd": 32.5,
+     "raw": {
+      "interval": "per-hour-wage",
+      "min": 30,
+      "max": 35,
+      "currency": "USD",
+      "summary": null
+     },
+     "source": "lever_api",
+     "job_id": "lever:pivotal:3a80913d-886a-4d22-bf5e-9a011b157ec4"
+    },
+    {
+     "hourly_usd": 32.5,
+     "raw": {
+      "interval": "per-hour-wage",
+      "min": 30,
+      "max": 35,
+      "currency": "USD",
+      "summary": null
+     },
+     "source": "lever_api",
+     "job_id": "lever:pivotal:67927cb0-cf1a-4775-93be-61db3efe684b"
+    }
+   ],
+   "median_hourly_usd": 32.5,
+   "sources": [
+    "lever_api"
+   ],
+   "note": ""
+  },
+  {
+   "company": "Planet",
+   "n_open_jobs": 7,
+   "pay_points": [
+    {
+     "hourly_usd": 40.0,
+     "raw": "$40 — $40  [interval from context: ...ly in progress and are non-negotiable.  Undergraduate Rate  [[$40 — $40]]]",
+     "source": "posting",
+     "job_id": "greenhouse:planetlabs:8448489"
+    },
+    {
+     "hourly_usd": 40.0,
+     "raw": "$40 — $40  [interval from context: ...ly in progress and are non-negotiable.  Undergraduate Rate  [[$40 — $40]]]",
+     "source": "posting",
+     "job_id": "greenhouse:planetlabs:8458221"
+    },
+    {
+     "hourly_usd": 40.0,
+     "raw": "$40 — $40  [interval from context: ...ly in progress and are non-negotiable.  Undergraduate Rate  [[$40 — $40]]]",
+     "source": "posting",
+     "job_id": "greenhouse:planetlabs:8458485"
+    },
+    {
+     "hourly_usd": 42.0,
+     "raw": "$42 — $42  [interval from context: ...ly in progress and are non-negotiable.  Undergraduate Rate  [[$42 — $42]]]",
+     "source": "posting",
+     "job_id": "greenhouse:planetlabs:8458657"
+    },
+    {
+     "hourly_usd": 40.0,
+     "raw": "$40 — $40  [interval from context: ...ly in progress and are non-negotiable.  Undergraduate Rate  [[$40 — $40]]]",
+     "source": "posting",
+     "job_id": "greenhouse:planetlabs:8458771"
+    },
+    {
+     "hourly_usd": 40.0,
+     "raw": "$40 — $40  [interval from context: ...ly in progress and are non-negotiable.  Undergraduate Rate  [[$40 — $40]]]",
+     "source": "posting",
+     "job_id": "greenhouse:planetlabs:8458821"
+    },
+    {
+     "hourly_usd": 40.0,
+     "raw": "$40 — $40  [interval from context: ...ly in progress and are non-negotiable.  Undergraduate Rate  [[$40 — $40]]]",
+     "source": "posting",
+     "job_id": "greenhouse:planetlabs:8496900"
+    }
+   ],
+   "median_hourly_usd": 40.0,
+   "sources": [
+    "posting"
+   ],
+   "note": ""
+  },
+  {
+   "company": "Podium",
+   "n_open_jobs": 1,
+   "pay_points": [
+    {
+     "hourly_usd": 25.0,
+     "raw": "Summer 2022, Remote: $25.00 / hr, $4,333 / mo (tag: Undergrad (Freshman))",
+     "source": "levels_fyi",
+     "url": "https://www.levels.fyi/internships/Podium/Software-Engineer-Intern/"
+    }
+   ],
+   "median_hourly_usd": 25.0,
+   "sources": [
+    "levels_fyi"
+   ],
+   "note": "only Levels.fyi point is a single Summer 2022 Remote freshman report (old, weak)"
+  },
+  {
+   "company": "Point72 ",
+   "n_open_jobs": 6,
+   "pay_points": [
+    {
+     "hourly_usd": 73.32,
+     "raw": "$130,000–$175,000  [interval from context: ...https://point72.com/ .   The annual base salary range is [[$130,000–$175,000]]]",
+     "source": "posting",
+     "job_id": "greenhouse:point72:8885299002"
+    },
+    {
+     "hourly_usd": 62.5,
+     "raw": "$130,000  [interval from context: ...visit   https://point72.com/ .   The annual base salary is [[$130,000]]]",
+     "source": "posting",
+     "job_id": "greenhouse:point72:8885733002"
+    }
+   ],
+   "median_hourly_usd": 67.91,
+   "sources": [
+    "posting"
+   ],
+   "note": ""
+  },
+  {
+   "company": "Protagonist",
+   "n_open_jobs": 1,
+   "pay_points": [
+    {
+     "hourly_usd": 20.0,
+     "raw": "$20.00 / hour",
+     "source": "posting",
+     "job_id": "greenhouse:protagonist:6236620004"
+    }
+   ],
+   "median_hourly_usd": 20.0,
+   "sources": [
+    "posting"
+   ],
+   "note": ""
+  },
+  {
+   "company": "Quest Analytics",
+   "n_open_jobs": 1,
+   "pay_points": [],
+   "median_hourly_usd": null,
+   "sources": [],
+   "note": "no pay found in postings, board APIs, or Levels.fyi; Levels.fyi intern page not available (HTTP 403)"
+  },
+  {
+   "company": "Raft Company Website",
+   "n_open_jobs": 4,
+   "pay_points": [
+    {
+     "hourly_usd": 22.0,
+     "raw": "$20 - $24 per hour",
+     "source": "posting",
+     "job_id": "greenhouse:raft:6239800004"
+    },
+    {
+     "hourly_usd": 22.0,
+     "raw": "$20 - $24 per hour",
+     "source": "posting",
+     "job_id": "greenhouse:raft:6239819004"
+    },
+    {
+     "hourly_usd": 22.0,
+     "raw": "$20 - $24 per hour",
+     "source": "posting",
+     "job_id": "greenhouse:raft:6240549004"
+    },
+    {
+     "hourly_usd": 35.0,
+     "raw": "$30 - $40 per hour",
+     "source": "posting",
+     "job_id": "greenhouse:raft:6240555004"
+    }
+   ],
+   "median_hourly_usd": 22.0,
+   "sources": [
+    "posting"
+   ],
+   "note": ""
+  },
+  {
+   "company": "Ramp",
+   "n_open_jobs": 4,
+   "pay_points": [
+    {
+     "hourly_usd": 72.12,
+     "raw": {
+      "interval": "1 MONTH",
+      "min": 12500,
+      "max": 12500,
+      "currency": "USD",
+      "summary": "$12.5K per month"
+     },
+     "source": "ashby_api",
+     "job_id": "ashby:ramp:a13ae586-f4cb-4385-8822-c42b9b54ed74"
+    },
+    {
+     "hourly_usd": 72.12,
+     "raw": {
+      "interval": "1 MONTH",
+      "min": 12500,
+      "max": 12500,
+      "currency": "USD",
+      "summary": "$12.5K per month"
+     },
+     "source": "ashby_api",
+     "job_id": "ashby:ramp:acf6b28d-767f-483f-8ff2-114620cd7e04"
+    },
+    {
+     "hourly_usd": 72.12,
+     "raw": {
+      "interval": "1 MONTH",
+      "min": 12500,
+      "max": 12500,
+      "currency": "USD",
+      "summary": "$12.5K per month"
+     },
+     "source": "ashby_api",
+     "job_id": "ashby:ramp:b39ceb08-a0a7-4f8b-a760-2fb88e209956"
+    },
+    {
+     "hourly_usd": 72.12,
+     "raw": {
+      "interval": "1 MONTH",
+      "min": 12500,
+      "max": 12500,
+      "currency": "USD",
+      "summary": "$12.5K per month"
+     },
+     "source": "ashby_api",
+     "job_id": "ashby:ramp:fcf118cc-521a-4a62-9d13-945e5b6e3cb8"
+    }
+   ],
+   "median_hourly_usd": 72.12,
+   "sources": [
+    "ashby_api"
+   ],
+   "note": ""
+  },
+  {
+   "company": "Range",
+   "n_open_jobs": 1,
+   "pay_points": [],
+   "median_hourly_usd": null,
+   "sources": [],
+   "note": "no pay found in postings, board APIs, or Levels.fyi"
+  },
+  {
+   "company": "Reflect Orbital",
+   "n_open_jobs": 4,
+   "pay_points": [
+    {
+     "hourly_usd": 29.0,
+     "raw": {
+      "interval": "1 HOUR",
+      "min": 27,
+      "max": 31,
+      "currency": "USD",
+      "summary": "$27 – $31 per hour"
+     },
+     "source": "ashby_api",
+     "job_id": "ashby:reflect-orbital:7ec00657-344f-4a53-b1b2-b6623a8b95bc"
+    },
+    {
+     "hourly_usd": 29.0,
+     "raw": {
+      "interval": "1 HOUR",
+      "min": 27,
+      "max": 31,
+      "currency": "USD",
+      "summary": "$27 – $31 per hour"
+     },
+     "source": "ashby_api",
+     "job_id": "ashby:reflect-orbital:c394615d-26c6-4435-ad84-3ca3269c2952"
+    },
+    {
+     "hourly_usd": 29.0,
+     "raw": {
+      "interval": "1 HOUR",
+      "min": 27,
+      "max": 31,
+      "currency": "USD",
+      "summary": "$27 – $31 per hour"
+     },
+     "source": "ashby_api",
+     "job_id": "ashby:reflect-orbital:d2ad1427-89aa-404d-8678-7b8e6dace5e2"
+    },
+    {
+     "hourly_usd": 29.0,
+     "raw": {
+      "interval": "1 HOUR",
+      "min": 27,
+      "max": 31,
+      "currency": "USD",
+      "summary": "$27 – $31 per hour"
+     },
+     "source": "ashby_api",
+     "job_id": "ashby:reflect-orbital:d5ade048-5555-4a77-b002-d117254b6e6b"
+    }
+   ],
+   "median_hourly_usd": 29.0,
+   "sources": [
+    "ashby_api"
+   ],
+   "note": ""
+  },
+  {
+   "company": "REGENT",
+   "n_open_jobs": 6,
+   "pay_points": [],
+   "median_hourly_usd": null,
+   "sources": [],
+   "note": "no pay found in postings, board APIs, or Levels.fyi; Levels.fyi intern page not available (HTTP 403)"
+  },
+  {
+   "company": "Reliable Robotics Corporation",
+   "n_open_jobs": 6,
+   "pay_points": [
+    {
+     "hourly_usd": 61.54,
+     "raw": {
+      "interval": "1 YEAR",
+      "min": 128000,
+      "max": 128000,
+      "currency": "USD",
+      "summary": "$128K"
+     },
+     "source": "ashby_api",
+     "job_id": "ashby:reliable-robotics:0cd44e07-169f-4664-bf31-cded94b93deb"
+    },
+    {
+     "hourly_usd": 61.54,
+     "raw": {
+      "interval": "1 YEAR",
+      "min": 128000,
+      "max": 128000,
+      "currency": "USD",
+      "summary": "$128K"
+     },
+     "source": "ashby_api",
+     "job_id": "ashby:reliable-robotics:131987a0-ede9-4291-9cd2-1aaadabd2a54"
+    },
+    {
+     "hourly_usd": 50.48,
+     "raw": {
+      "interval": "1 YEAR",
+      "min": 105000,
+      "max": 105000,
+      "currency": "USD",
+      "summary": "$105K"
+     },
+     "source": "ashby_api",
+     "job_id": "ashby:reliable-robotics:1d020651-71bb-4e47-baa6-2286dc780d96"
+    },
+    {
+     "hourly_usd": 61.54,
+     "raw": {
+      "interval": "1 YEAR",
+      "min": 128000,
+      "max": 128000,
+      "currency": "USD",
+      "summary": "$128K"
+     },
+     "source": "ashby_api",
+     "job_id": "ashby:reliable-robotics:6112c488-7072-4ce3-8c0f-645faa0e7cf9"
+    },
+    {
+     "hourly_usd": 50.48,
+     "raw": {
+      "interval": "1 YEAR",
+      "min": 105000,
+      "max": 105000,
+      "currency": "USD",
+      "summary": "$105K"
+     },
+     "source": "ashby_api",
+     "job_id": "ashby:reliable-robotics:bac27e34-c847-42f7-96d6-2bbd42df649c"
+    },
+    {
+     "hourly_usd": 61.54,
+     "raw": {
+      "interval": "1 YEAR",
+      "min": 128000,
+      "max": 128000,
+      "currency": "USD",
+      "summary": "$128K"
+     },
+     "source": "ashby_api",
+     "job_id": "ashby:reliable-robotics:cbd31c94-5a83-4d1e-8252-de67a5e594ed"
+    }
+   ],
+   "median_hourly_usd": 61.54,
+   "sources": [
+    "ashby_api"
+   ],
+   "note": ""
+  },
+  {
+   "company": "Rescale",
+   "n_open_jobs": 4,
+   "pay_points": [
+    {
+     "hourly_usd": 48.45,
+     "raw": {
+      "interval": "1 YEAR",
+      "min": 48.45,
+      "max": 48.45,
+      "currency": "USD",
+      "summary": "$48.45",
+      "note": "API interval says YEAR but values are hourly-sized; read as per hour"
+     },
+     "source": "ashby_api",
+     "job_id": "ashby:rescale:bd05ed91-5452-4e83-8698-f1445aa50912"
+    },
+    {
+     "hourly_usd": 41.73,
+     "raw": {
+      "interval": "1 HOUR",
+      "min": 41.73,
+      "max": 41.73,
+      "currency": "USD",
+      "summary": "$41.73 per hour"
+     },
+     "source": "ashby_api",
+     "job_id": "ashby:rescale:c89075b5-eee3-4fbd-b104-ac25ae26e4d3"
+    },
+    {
+     "hourly_usd": 48.35,
+     "raw": {
+      "interval": "1 YEAR",
+      "min": 48.35,
+      "max": 48.35,
+      "currency": "USD",
+      "summary": "$48.35",
+      "note": "API interval says YEAR but values are hourly-sized; read as per hour"
+     },
+     "source": "ashby_api",
+     "job_id": "ashby:rescale:e8cc3cce-efc0-4d25-82a1-da198842248f"
+    },
+    {
+     "hourly_usd": 39.93,
+     "raw": {
+      "interval": "1 YEAR",
+      "min": 39.93,
+      "max": 39.93,
+      "currency": "USD",
+      "summary": "$39.93",
+      "note": "API interval says YEAR but values are hourly-sized; read as per hour"
+     },
+     "source": "ashby_api",
+     "job_id": "ashby:rescale:e9345800-2ed2-4871-a08a-69ef0470619a"
+    }
+   ],
+   "median_hourly_usd": 45.04,
+   "sources": [
+    "ashby_api"
+   ],
+   "note": "some API ranges have interval YEAR with hourly-sized values, read as hourly"
+  },
+  {
+   "company": "Resurgent Industries",
+   "n_open_jobs": 1,
+   "pay_points": [],
+   "median_hourly_usd": null,
+   "sources": [],
+   "note": "no pay found in postings, board APIs, or Levels.fyi"
+  },
+  {
+   "company": "Rhoda ai",
+   "n_open_jobs": 2,
+   "pay_points": [
+    {
+     "hourly_usd": 45.0,
+     "raw": {
+      "interval": "1 HOUR",
+      "min": 40,
+      "max": 50,
+      "currency": "USD",
+      "summary": "$40 – $50 per hour"
+     },
+     "source": "ashby_api",
+     "job_id": "ashby:rhoda-ai:9a57c8ff-dd2b-4547-a46a-44658a699ba5"
+    }
+   ],
+   "median_hourly_usd": 45.0,
+   "sources": [
+    "ashby_api"
+   ],
+   "note": ""
+  },
+  {
+   "company": "Rilla",
+   "n_open_jobs": 1,
+   "pay_points": [],
+   "median_hourly_usd": null,
+   "sources": [],
+   "note": "no pay found in postings, board APIs, or Levels.fyi; Levels.fyi intern page not available (HTTP 403)"
+  },
+  {
+   "company": "Robinhood",
+   "n_open_jobs": 2,
+   "pay_points": [
+    {
+     "hourly_usd": 45.0,
+     "raw": "$45 — $45  [interval from context: ...enlo Park, CA; New York, NY; Bellevue, WA; Washington, DC)  [[$45 — $45]]]",
+     "source": "posting",
+     "job_id": "greenhouse:robinhood:8383312"
+    },
+    {
+     "hourly_usd": 60.0,
+     "raw": "$60 — $60  [interval from context: ...enlo Park, CA; New York, NY; Bellevue, WA; Washington, DC)  [[$60 — $60]]]",
+     "source": "posting",
+     "job_id": "greenhouse:robinhood:8417735"
+    }
+   ],
+   "median_hourly_usd": 52.5,
+   "sources": [
+    "posting"
+   ],
+   "note": ""
+  },
+  {
+   "company": "Roblox",
+   "n_open_jobs": 4,
+   "pay_points": [
+    {
+     "hourly_usd": 66.0,
+     "raw": "$66 — $66  [interval from context: ...applicable to internship opportunities.   Hourly Pay Range  [[$66 — $66]]]",
+     "source": "posting",
+     "job_id": "greenhouse:roblox:8242619"
+    },
+    {
+     "hourly_usd": 72.0,
+     "raw": "$72 — $72  [interval from context: ...applicable to internship opportunities.   Hourly Pay Range  [[$72 — $72]]]",
+     "source": "posting",
+     "job_id": "greenhouse:roblox:8242621"
+    },
+    {
+     "hourly_usd": 62.0,
+     "raw": "$62 — $62  [interval from context: ...applicable to internship opportunities.   Hourly Pay Range  [[$62 — $62]]]",
+     "source": "posting",
+     "job_id": "greenhouse:roblox:8347779"
+    }
+   ],
+   "median_hourly_usd": 66.0,
+   "sources": [
+    "posting"
+   ],
+   "note": ""
+  },
+  {
+   "company": "Rocket Lab Corporation",
+   "n_open_jobs": 11,
+   "pay_points": [
+    {
+     "hourly_usd": 18.0,
+     "raw": "$18.00 USD Hourly",
+     "source": "posting",
+     "job_id": "greenhouse:rocketlab:7986874003"
+    },
+    {
+     "hourly_usd": 25.0,
+     "raw": "$25.00 USD Hourly | $25 — $25  [interval from context: ...arch 2027   COMPENSATION AND OTHER BENEFITS   Pay Range CA: [[$25.00 USD]]]",
+     "source": "posting",
+     "job_id": "greenhouse:rocketlab:7986954003"
+    },
+    {
+     "hourly_usd": 28.0,
+     "raw": "$28.00 USD Hourly | $28 — $28  [interval from context: ...and June 2027   COMPENSATION AND OTHER BENEFITS   Pay Rate: [[$28.00 USD]]]",
+     "source": "posting",
+     "job_id": "greenhouse:rocketlab:7990138003"
+    },
+    {
+     "hourly_usd": 25.0,
+     "raw": "$25.00 USD Hourly",
+     "source": "posting",
+     "job_id": "greenhouse:rocketlab:7990270003"
+    },
+    {
+     "hourly_usd": 25.0,
+     "raw": "$25.00 USD Hourly",
+     "source": "posting",
+     "job_id": "greenhouse:rocketlab:7990272003"
+    },
+    {
+     "hourly_usd": 20.0,
+     "raw": "$20.00 USD Hourly",
+     "source": "posting",
+     "job_id": "greenhouse:rocketlab:7996576003"
+    },
+    {
+     "hourly_usd": 28.0,
+     "raw": "$28.00 USD Hourly | $28 — $28  [interval from context: ...arch 2027   COMPENSATION AND OTHER BENEFITS   Pay Range MD: [[$28.00 USD]]]",
+     "source": "posting",
+     "job_id": "greenhouse:rocketlab:8042031003"
+    },
+    {
+     "hourly_usd": 25.0,
+     "raw": "$25.00 USD Hourly | $25 — $25  [interval from context: ...June 2027   COMPENSATION AND OTHER BENEFITS   Pay Rate MD: [[$25.00 USD]]]",
+     "source": "posting",
+     "job_id": "greenhouse:rocketlab:8042092003"
+    },
+    {
+     "hourly_usd": 25.0,
+     "raw": "$25.00 USD Hourly | $25 — $25  [interval from context: ...March 2027   COMPENSATION AND OTHER BENEFITS   Pay Rate MD: [[$25.00 USD]]]",
+     "source": "posting",
+     "job_id": "greenhouse:rocketlab:8042094003"
+    },
+    {
+     "hourly_usd": 30.0,
+     "raw": "$30.00 USD Hourly | $30 — $30  [interval from context: ...June 2027  COMPENSATION AND OTHER BENEFITS   Pay Range CA: [[$30.00 USD]]]",
+     "source": "posting",
+     "job_id": "greenhouse:rocketlab:8232634003"
+    }
+   ],
+   "median_hourly_usd": 25.0,
+   "sources": [
+    "posting"
+   ],
+   "note": ""
+  },
+  {
+   "company": "Rugged Robotics",
+   "n_open_jobs": 1,
+   "pay_points": [],
+   "median_hourly_usd": null,
+   "sources": [],
+   "note": "no pay found in postings, board APIs, or Levels.fyi"
+  },
+  {
+   "company": "Samsung Research America Internship",
+   "n_open_jobs": 7,
+   "pay_points": [
+    {
+     "hourly_usd": 51.5,
+     "raw": "$44 — $59  [interval from context: ...enefits to help you live life well.  Hourly Pay Rate Range  [[$44 — $59]]]",
+     "source": "posting",
+     "job_id": "greenhouse:samsungresearchamericainternship:8927216002"
+    },
+    {
+     "hourly_usd": 55.5,
+     "raw": "$48 — $63  [interval from context: ...enefits to help you live life well.  Hourly Pay Rate Range  [[$48 — $63]]]",
+     "source": "posting",
+     "job_id": "greenhouse:samsungresearchamericainternship:8955762002"
+    },
+    {
+     "hourly_usd": 51.5,
+     "raw": "$44 — $59  [interval from context: ...enefits to help you live life well.  Hourly Pay Rate Range  [[$44 — $59]]]",
+     "source": "posting",
+     "job_id": "greenhouse:samsungresearchamericainternship:8962812002"
+    },
+    {
+     "hourly_usd": 55.5,
+     "raw": "$48 — $63  [interval from context: ...enefits to help you live life well.  Hourly Pay Rate Range  [[$48 — $63]]]",
+     "source": "posting",
+     "job_id": "greenhouse:samsungresearchamericainternship:8969975002"
+    },
+    {
+     "hourly_usd": 53.5,
+     "raw": "$44 — $63  [interval from context: ...enefits to help you live life well.  Hourly Pay Rate Range  [[$44 — $63]]]",
+     "source": "posting",
+     "job_id": "greenhouse:samsungresearchamericainternship:8971522002"
+    },
+    {
+     "hourly_usd": 51.5,
+     "raw": "$44 — $59  [interval from context: ...enefits to help you live life well.  Hourly Pay Rate Range  [[$44 — $59]]]",
+     "source": "posting",
+     "job_id": "greenhouse:samsungresearchamericainternship:8971836002"
+    },
+    {
+     "hourly_usd": 53.5,
+     "raw": "$44 — $63  [interval from context: ...enefits to help you live life well.  Hourly Pay Rate Range  [[$44 — $63]]]",
+     "source": "posting",
+     "job_id": "greenhouse:samsungresearchamericainternship:8976875002"
+    }
+   ],
+   "median_hourly_usd": 53.5,
+   "sources": [
+    "posting"
+   ],
+   "note": ""
+  },
+  {
+   "company": "Samsung Semiconductor",
+   "n_open_jobs": 10,
+   "pay_points": [
+    {
+     "hourly_usd": 48.0,
+     "raw": "$28 — $68  [interval from context: ...can find the right balance for you.   Hourly Base Pay Rate  [[$28 — $68]]]",
+     "source": "posting",
+     "job_id": "greenhouse:samsungsemiconductor:8197305003"
+    },
+    {
+     "hourly_usd": 48.0,
+     "raw": "$28 — $68  [interval from context: ...can find the right balance for you.   Hourly Base Pay Rate  [[$28 — $68]]]",
+     "source": "posting",
+     "job_id": "greenhouse:samsungsemiconductor:8197312003"
+    },
+    {
+     "hourly_usd": 48.0,
+     "raw": "$28 — $68  [interval from context: ...can find the right balance for you.   Hourly Base Pay Rate  [[$28 — $68]]]",
+     "source": "posting",
+     "job_id": "greenhouse:samsungsemiconductor:8202902003"
+    },
+    {
+     "hourly_usd": 48.0,
+     "raw": "$28 — $68  [interval from context: ...can find the right balance for you.   Hourly Base Pay Rate  [[$28 — $68]]]",
+     "source": "posting",
+     "job_id": "greenhouse:samsungsemiconductor:8203052003"
+    },
+    {
+     "hourly_usd": 48.0,
+     "raw": "$28 — $68  [interval from context: ...can find the right balance for you.   Hourly Base Pay Rate  [[$28 — $68]]]",
+     "source": "posting",
+     "job_id": "greenhouse:samsungsemiconductor:8208494003"
+    },
+    {
+     "hourly_usd": 48.0,
+     "raw": "$28 — $68  [interval from context: ...can find the right balance for you.   Hourly Base Pay Rate  [[$28 — $68]]]",
+     "source": "posting",
+     "job_id": "greenhouse:samsungsemiconductor:8208600003"
+    },
+    {
+     "hourly_usd": 48.0,
+     "raw": "$28 — $68  [interval from context: ...can find the right balance for you.   Hourly Base Pay Rate  [[$28 — $68]]]",
+     "source": "posting",
+     "job_id": "greenhouse:samsungsemiconductor:8208662003"
+    },
+    {
+     "hourly_usd": 48.0,
+     "raw": "$28 — $68  [interval from context: ...can find the right balance for you.   Hourly Base Pay Rate  [[$28 — $68]]]",
+     "source": "posting",
+     "job_id": "greenhouse:samsungsemiconductor:8213439003"
+    },
+    {
+     "hourly_usd": 48.0,
+     "raw": "$28 — $68  [interval from context: ...can find the right balance for you.   Hourly Base Pay Rate  [[$28 — $68]]]",
+     "source": "posting",
+     "job_id": "greenhouse:samsungsemiconductor:8221383003"
+    },
+    {
+     "hourly_usd": 48.0,
+     "raw": "$28 — $68  [interval from context: ...can find the right balance for you.   Hourly Base Pay Rate  [[$28 — $68]]]",
+     "source": "posting",
+     "job_id": "greenhouse:samsungsemiconductor:8227801003"
+    }
+   ],
+   "median_hourly_usd": 48.0,
+   "sources": [
+    "posting"
+   ],
+   "note": ""
+  },
+  {
+   "company": "Saronic Technologies",
+   "n_open_jobs": 2,
+   "pay_points": [],
+   "median_hourly_usd": null,
+   "sources": [],
+   "note": "no pay found in postings, board APIs, or Levels.fyi; Levels.fyi page exists but pay cells blank"
+  },
+  {
+   "company": "Semgrep",
+   "n_open_jobs": 1,
+   "pay_points": [
+    {
+     "hourly_usd": 60.0,
+     "raw": "$2,400 per week",
+     "source": "posting",
+     "job_id": "ashby:semgrep:8e64dc7f-e925-4361-86d5-b01ee518c987"
+    }
+   ],
+   "median_hourly_usd": 60.0,
+   "sources": [
+    "posting"
+   ],
+   "note": ""
+  },
+  {
+   "company": "SharkNinja",
+   "n_open_jobs": 14,
+   "pay_points": [
+    {
+     "hourly_usd": 33.5,
+     "raw": "$27 — $40  [interval from context: ...ortunities, referral bonuses, and more.   Hourly Pay Range  [[$27 — $40]]]",
+     "source": "posting",
+     "job_id": "greenhouse:sharkninjaoperatingllc:4713800006"
+    },
+    {
+     "hourly_usd": 30.5,
+     "raw": "$26 — $35  [interval from context: ...ortunities, referral bonuses, and more.   Hourly Pay Range  [[$26 — $35]]]",
+     "source": "posting",
+     "job_id": "greenhouse:sharkninjaoperatingllc:4713808006"
+    },
+    {
+     "hourly_usd": 33.5,
+     "raw": "$27 — $40  [interval from context: ...ortunities, referral bonuses, and more.   Hourly Pay Range  [[$27 — $40]]]",
+     "source": "posting",
+     "job_id": "greenhouse:sharkninjaoperatingllc:4713810006"
+    },
+    {
+     "hourly_usd": 33.5,
+     "raw": "$27 — $40  [interval from context: ...ortunities, referral bonuses, and more.   Hourly Pay Range  [[$27 — $40]]]",
+     "source": "posting",
+     "job_id": "greenhouse:sharkninjaoperatingllc:4713854006"
+    },
+    {
+     "hourly_usd": 33.5,
+     "raw": "$27 — $40  [interval from context: ...ortunities, referral bonuses, and more.   Hourly Pay Range  [[$27 — $40]]]",
+     "source": "posting",
+     "job_id": "greenhouse:sharkninjaoperatingllc:4713857006"
+    },
+    {
+     "hourly_usd": 31.5,
+     "raw": "$27 — $36  [interval from context: ...ortunities, referral bonuses, and more.   Hourly Pay Range  [[$27 — $36]]]",
+     "source": "posting",
+     "job_id": "greenhouse:sharkninjaoperatingllc:4720191006"
+    },
+    {
+     "hourly_usd": 33.5,
+     "raw": "$30/hr | $36/hr | $27 — $40  [interval from context: ...stance for this position.   Compensation Range: Ranges from [[$30]]]",
+     "source": "posting",
+     "job_id": "greenhouse:sharkninjaoperatingllc:4720273006"
+    },
+    {
+     "hourly_usd": 30.5,
+     "raw": "$27 — $34  [interval from context: ...ortunities, referral bonuses, and more.   Hourly Pay Range  [[$27 — $34]]]",
+     "source": "posting",
+     "job_id": "greenhouse:sharkninjaoperatingllc:4721682006"
+    },
+    {
+     "hourly_usd": 31.5,
+     "raw": "$30/hr | $36/hr | $27 — $36  [interval from context: ...istance for this position.  Compensation Range: Ranges from [[$30]]]",
+     "source": "posting",
+     "job_id": "greenhouse:sharkninjaoperatingllc:4725867006"
+    },
+    {
+     "hourly_usd": 31.0,
+     "raw": "$28/hr | $34/hr | $28 — $34  [interval from context: ...istance for this position.  Compensation Range: Ranges from [[$28]]]",
+     "source": "posting",
+     "job_id": "greenhouse:sharkninjaoperatingllc:4726209006"
+    },
+    {
+     "hourly_usd": 31.0,
+     "raw": "$28/hr | $34 /hr | $28 — $34  [interval from context: ...stance for this position.   Compensation Range: Ranges from [[$28]]]",
+     "source": "posting",
+     "job_id": "greenhouse:sharkninjaoperatingllc:4726759006"
+    },
+    {
+     "hourly_usd": 29.5,
+     "raw": "$26 — $33  [interval from context: ...ortunities, referral bonuses, and more.   Hourly Pay Range  [[$26 — $33]]]",
+     "source": "posting",
+     "job_id": "greenhouse:sharkninjaoperatingllc:4727539006"
+    },
+    {
+     "hourly_usd": 30.5,
+     "raw": "$27 — $34  [interval from context: ...ortunities, referral bonuses, and more.   Hourly Pay Range  [[$27 — $34]]]",
+     "source": "posting",
+     "job_id": "greenhouse:sharkninjaoperatingllc:4730382006"
+    },
+    {
+     "hourly_usd": 30.75,
+     "raw": "$28 - $34 | $26 — $35  [interval from context: ...istance for this position.  Compensation Range: Ranges from [[$28 - $34]]]",
+     "source": "posting",
+     "job_id": "greenhouse:sharkninjaoperatingllc:4731594006"
+    }
+   ],
+   "median_hourly_usd": 31.25,
+   "sources": [
+    "posting"
+   ],
+   "note": ""
+  },
+  {
+   "company": "ShopBack",
+   "n_open_jobs": 3,
+   "pay_points": [],
+   "median_hourly_usd": null,
+   "sources": [],
+   "note": "no pay found in postings, board APIs, or Levels.fyi; Levels.fyi lists only Vietnam/Singapore/Taiwan intern pay (~$1.6-8/hr USD-converted); not US, not recorded"
+  },
+  {
+   "company": "Sierra",
+   "n_open_jobs": 3,
+   "pay_points": [],
+   "median_hourly_usd": null,
+   "sources": [],
+   "note": "no pay found in postings, board APIs, or Levels.fyi; Levels.fyi intern page not available (HTTP 403)"
+  },
+  {
+   "company": "Simbe Robotics",
+   "n_open_jobs": 3,
+   "pay_points": [
+    {
+     "hourly_usd": 37.5,
+     "raw": {
+      "interval": "per-hour-wage",
+      "min": 35,
+      "max": 40,
+      "currency": "USD",
+      "summary": null
+     },
+     "source": "lever_api",
+     "job_id": "lever:SimbeRobotics:96ee45fb-f094-4751-a43d-3e376f32667f"
+    },
+    {
+     "hourly_usd": 48.0,
+     "raw": {
+      "interval": "per-hour-wage",
+      "min": 48,
+      "max": 48,
+      "currency": "USD",
+      "summary": null
+     },
+     "source": "lever_api",
+     "job_id": "lever:SimbeRobotics:d8e862ca-212d-4a88-af74-de400b0c6bf8"
+    },
+    {
+     "hourly_usd": 48.0,
+     "raw": {
+      "interval": "per-hour-wage",
+      "min": 48,
+      "max": 48,
+      "currency": "USD",
+      "summary": null
+     },
+     "source": "lever_api",
+     "job_id": "lever:SimbeRobotics:d91f42b9-50b8-4b5f-8daf-00281d7dd61c"
+    }
+   ],
+   "median_hourly_usd": 48.0,
+   "sources": [
+    "lever_api"
+   ],
+   "note": ""
+  },
+  {
+   "company": "SingleStore",
+   "n_open_jobs": 2,
+   "pay_points": [],
+   "median_hourly_usd": null,
+   "sources": [],
+   "note": "no pay found in postings, board APIs, or Levels.fyi; Levels.fyi intern page not available (HTTP 403)"
+  },
+  {
+   "company": "Skydio",
+   "n_open_jobs": 15,
+   "pay_points": [
+    {
+     "hourly_usd": 47.0,
+     "raw": "$47/hr",
+     "source": "posting",
+     "job_id": "ashby:skydio:05f020b1-9023-49c5-bac4-42dbd8552d3a"
+    },
+    {
+     "hourly_usd": 47.0,
+     "raw": "$47/hr",
+     "source": "posting",
+     "job_id": "ashby:skydio:2282be30-b1b5-41d5-b0b3-d72215338639"
+    },
+    {
+     "hourly_usd": 47.0,
+     "raw": "$47/hr",
+     "source": "posting",
+     "job_id": "ashby:skydio:33f1f123-8cec-4e6a-b125-e8831603a62a"
+    },
+    {
+     "hourly_usd": 47.0,
+     "raw": "$47/hr",
+     "source": "posting",
+     "job_id": "ashby:skydio:79fdda46-4ff5-42c7-b208-55f2084cdb8c"
+    },
+    {
+     "hourly_usd": 47.0,
+     "raw": "$47/hr",
+     "source": "posting",
+     "job_id": "ashby:skydio:89bb6fee-3cd2-4e0b-a1c2-c73de8c1f9bd"
+    },
+    {
+     "hourly_usd": 47.0,
+     "raw": "$47/hr",
+     "source": "posting",
+     "job_id": "ashby:skydio:8a237302-3fe8-4403-b32b-7690f333ba52"
+    },
+    {
+     "hourly_usd": 47.0,
+     "raw": "$47/hr",
+     "source": "posting",
+     "job_id": "ashby:skydio:ae4a6f7d-a240-4fa2-8c8e-04cc906e4ef9"
+    },
+    {
+     "hourly_usd": 47.0,
+     "raw": "$47/hr",
+     "source": "posting",
+     "job_id": "ashby:skydio:bdf927bf-8ec0-4bf4-9145-8211db836b6a"
+    },
+    {
+     "hourly_usd": 47.0,
+     "raw": "$47/hr",
+     "source": "posting",
+     "job_id": "ashby:skydio:c85af510-9fe4-4167-a914-c3ab344bef03"
+    },
+    {
+     "hourly_usd": 47.0,
+     "raw": "$47/hr",
+     "source": "posting",
+     "job_id": "ashby:skydio:d0434556-f668-45f5-a20f-8cebc9565a52"
+    },
+    {
+     "hourly_usd": 47.0,
+     "raw": "$47/hr",
+     "source": "posting",
+     "job_id": "ashby:skydio:d39c46ce-a4e9-45d2-99bf-17e3b7dac34b"
+    },
+    {
+     "hourly_usd": 47.0,
+     "raw": "$47/hr",
+     "source": "posting",
+     "job_id": "ashby:skydio:e541e878-567c-4c03-add8-baf19c63418f"
+    },
+    {
+     "hourly_usd": 47.0,
+     "raw": "$47/hr",
+     "source": "posting",
+     "job_id": "ashby:skydio:ec82eb16-a5b4-46e7-827a-326b33d7d2cb"
+    },
+    {
+     "hourly_usd": 47.0,
+     "raw": "$47/hr",
+     "source": "posting",
+     "job_id": "ashby:skydio:f1a72f5b-6157-47c1-8de9-379a32c7419f"
+    },
+    {
+     "hourly_usd": 47.0,
+     "raw": "$47/hr",
+     "source": "posting",
+     "job_id": "ashby:skydio:fe26fdf8-15b2-44e6-8e43-ace13431453c"
+    }
+   ],
+   "median_hourly_usd": 47.0,
+   "sources": [
+    "posting"
+   ],
+   "note": ""
+  },
+  {
+   "company": "SoloPulse",
+   "n_open_jobs": 2,
+   "pay_points": [],
+   "median_hourly_usd": null,
+   "sources": [],
+   "note": "no pay found in postings, board APIs, or Levels.fyi"
+  },
+  {
+   "company": "Stand Insurance",
+   "n_open_jobs": 1,
+   "pay_points": [
+    {
+     "hourly_usd": 45.0,
+     "raw": {
+      "interval": "1 HOUR",
+      "min": 40,
+      "max": 50,
+      "currency": "USD",
+      "summary": "$40 – $50 per hour"
+     },
+     "source": "ashby_api",
+     "job_id": "ashby:StandInsurance:3b895f53-9bb3-4b0f-a6da-6745a7736f58"
+    }
+   ],
+   "median_hourly_usd": 45.0,
+   "sources": [
+    "ashby_api"
+   ],
+   "note": ""
+  },
+  {
+   "company": "Starfish Space",
+   "n_open_jobs": 3,
+   "pay_points": [
+    {
+     "hourly_usd": 32.5,
+     "raw": {
+      "interval": "1 WEEK",
+      "min": 1200,
+      "max": 1400,
+      "currency": "USD",
+      "summary": "$1.2K – $1.4K per week • Multiple Ranges"
+     },
+     "source": "ashby_api",
+     "job_id": "ashby:starfish-space-inc:0ec96f1b-710f-4109-b08a-028defb755fe"
+    },
+    {
+     "hourly_usd": 32.5,
+     "raw": {
+      "interval": "1 WEEK",
+      "min": 1200,
+      "max": 1400,
+      "currency": "USD",
+      "summary": "$1.2K – $1.4K per week • Multiple Ranges"
+     },
+     "source": "ashby_api",
+     "job_id": "ashby:starfish-space-inc:d91ac652-3fc0-4aa2-8ea2-0b92b7ef1a8d"
+    },
+    {
+     "hourly_usd": 32.5,
+     "raw": {
+      "interval": "1 WEEK",
+      "min": 1200,
+      "max": 1400,
+      "currency": "USD",
+      "summary": "$1.2K – $1.4K per week • Multiple Ranges"
+     },
+     "source": "ashby_api",
+     "job_id": "ashby:starfish-space-inc:f45f0297-e21f-4c74-bf22-d8c30e72db9e"
+    }
+   ],
+   "median_hourly_usd": 32.5,
+   "sources": [
+    "ashby_api"
+   ],
+   "note": ""
+  },
+  {
+   "company": "Stevens Capital Management LP",
+   "n_open_jobs": 1,
+   "pay_points": [],
+   "median_hourly_usd": null,
+   "sources": [],
+   "note": "no pay found in postings, board APIs, or Levels.fyi; Levels.fyi page exists but pay cells blank"
+  },
+  {
+   "company": "Stoke Space ",
+   "n_open_jobs": 2,
+   "pay_points": [
+    {
+     "hourly_usd": 35.0,
+     "raw": "$35.00/hour",
+     "source": "posting",
+     "job_id": "greenhouse:stokespacetechnologies:6175828004"
+    },
+    {
+     "hourly_usd": 35.0,
+     "raw": "$35.00/hour",
+     "source": "posting",
+     "job_id": "greenhouse:stokespacetechnologies:6176786004"
+    }
+   ],
+   "median_hourly_usd": 35.0,
+   "sources": [
+    "posting"
+   ],
+   "note": ""
+  },
+  {
+   "company": "Stripe",
+   "n_open_jobs": 11,
+   "pay_points": [
+    {
+     "hourly_usd": 87.5,
+     "raw": "Summer 2026, Seattle, WA: $87.50 / hr, $15,167 / mo",
+     "source": "levels_fyi",
+     "url": "https://www.levels.fyi/internships/Stripe/Software-Engineer-Intern/"
+    },
+    {
+     "hourly_usd": 62.5,
+     "raw": "Summer 2026, Seattle, WA: $62.50 / hr, $10,833 / mo",
+     "source": "levels_fyi",
+     "url": "https://www.levels.fyi/internships/Stripe/Software-Engineer-Intern/"
+    },
+    {
+     "hourly_usd": 62.5,
+     "raw": "Summer 2026, New York City, NY: $62.50 / hr, $10,833 / mo",
+     "source": "levels_fyi",
+     "url": "https://www.levels.fyi/internships/Stripe/Software-Engineer-Intern/"
+    },
+    {
+     "hourly_usd": 62.5,
+     "raw": "Summer 2026, San Francisco, CA: $62.50 / hr, $10,833 / mo",
+     "source": "levels_fyi",
+     "url": "https://www.levels.fyi/internships/Stripe/Software-Engineer-Intern/"
+    },
+    {
+     "hourly_usd": 62.5,
+     "raw": "Winter 2026, San Francisco, CA: $62.50 / hr, $10,833 / mo",
+     "source": "levels_fyi",
+     "url": "https://www.levels.fyi/internships/Stripe/Software-Engineer-Intern/"
+    },
+    {
+     "hourly_usd": 62.5,
+     "raw": "Summer 2025, San Francisco, CA: $62.50 / hr, $10,833 / mo",
+     "source": "levels_fyi",
+     "url": "https://www.levels.fyi/internships/Stripe/Software-Engineer-Intern/"
+    },
+    {
+     "hourly_usd": 59.37,
+     "raw": "Summer 2025, Seattle, WA: $59.37 / hr, $10,292 / mo",
+     "source": "levels_fyi",
+     "url": "https://www.levels.fyi/internships/Stripe/Software-Engineer-Intern/"
+    }
+   ],
+   "median_hourly_usd": 62.5,
+   "sources": [
+    "levels_fyi"
+   ],
+   "note": "Levels.fyi: US self-reported SWE intern pay, 2025-2027 entries only"
+  },
+  {
+   "company": "Subtotal",
+   "n_open_jobs": 1,
+   "pay_points": [
+    {
+     "hourly_usd": 30.0,
+     "raw": {
+      "interval": "1 HOUR",
+      "min": 30,
+      "max": 30,
+      "currency": "USD",
+      "summary": "$30 per hour"
+     },
+     "source": "ashby_api",
+     "job_id": "ashby:subtotal:3891929c-0ee6-46ea-a833-4efba2862801"
+    }
+   ],
+   "median_hourly_usd": 30.0,
+   "sources": [
+    "ashby_api"
+   ],
+   "note": ""
+  },
+  {
+   "company": "Syska Hennessy Group",
+   "n_open_jobs": 2,
+   "pay_points": [
+    {
+     "hourly_usd": 25.5,
+     "raw": "$24 — $27  [interval from context: ...labor in their particular location.  California Pay range  [[$24 — $27]]]",
+     "source": "posting",
+     "job_id": "greenhouse:syskahennessy:8175610"
+    },
+    {
+     "hourly_usd": 26.5,
+     "raw": "$25 — $28  [interval from context: ...of labor in their particular location.  New York Pay Range  [[$25 — $28]]]",
+     "source": "posting",
+     "job_id": "greenhouse:syskahennessy:8177938"
+    }
+   ],
+   "median_hourly_usd": 26.0,
+   "sources": [
+    "posting"
+   ],
+   "note": ""
+  },
+  {
+   "company": "Talos",
+   "n_open_jobs": 4,
+   "pay_points": [
+    {
+     "hourly_usd": 50.0,
+     "raw": {
+      "interval": "1 HOUR",
+      "min": 50,
+      "max": 50,
+      "currency": "USD",
+      "summary": "$50 per hour"
+     },
+     "source": "ashby_api",
+     "job_id": "ashby:Talos-Trading:2c833180-484f-4657-80e3-f822cf1a0285"
+    },
+    {
+     "hourly_usd": 50.0,
+     "raw": {
+      "interval": "1 HOUR",
+      "min": 50,
+      "max": 50,
+      "currency": "USD",
+      "summary": "$50 per hour"
+     },
+     "source": "ashby_api",
+     "job_id": "ashby:Talos-Trading:91fd5274-3b6b-43cf-b366-9f6dc2ae5977"
+    }
+   ],
+   "median_hourly_usd": 50.0,
+   "sources": [
+    "ashby_api"
+   ],
+   "note": ""
+  },
+  {
+   "company": "Tanium",
+   "n_open_jobs": 3,
+   "pay_points": [
+    {
+     "hourly_usd": 55.0,
+     "raw": "$55.00  [interval from context: ...ree days per week.   The hourly rate for this internship is [[$55.00]]]",
+     "source": "posting",
+     "job_id": "greenhouse:tanium:8176398"
+    },
+    {
+     "hourly_usd": 55.0,
+     "raw": "$55.00  [interval from context: ..., CA OR Durham, NC   The hourly rate for this internship is [[$55.00]]]",
+     "source": "posting",
+     "job_id": "greenhouse:tanium:8176472"
+    },
+    {
+     "hourly_usd": 57.5,
+     "raw": "$55.00 | $60.00  [interval from context: ...meryville, CA only   The hourly rate for this internship is [[$55.00]]]",
+     "source": "posting",
+     "job_id": "greenhouse:tanium:8181017"
+    }
+   ],
+   "median_hourly_usd": 55.0,
+   "sources": [
+    "posting"
+   ],
+   "note": ""
+  },
+  {
+   "company": "TerraPower LLC.",
+   "n_open_jobs": 6,
+   "pay_points": [
+    {
+     "hourly_usd": 26.16,
+     "raw": "$23.15-$29.18  [interval from context: ...proval.   Job details   Hourly rate range*   Undergraduate: [[$23.15-$29.18]]]",
+     "source": "posting",
+     "job_id": "greenhouse:terrapowerllc:4535287009"
+    },
+    {
+     "hourly_usd": 26.16,
+     "raw": "$23.15-$29.18  [interval from context: ...proval.   Job details   Hourly rate range*   Undergraduate: [[$23.15-$29.18]]]",
+     "source": "posting",
+     "job_id": "greenhouse:terrapowerllc:4535321009"
+    },
+    {
+     "hourly_usd": 26.73,
+     "raw": "$23.15 - $30.30  [interval from context: ...proval.   Job details   Hourly rate range*   Undergraduate: [[$23.15 - $30.30]]]",
+     "source": "posting",
+     "job_id": "greenhouse:terrapowerllc:4535490009"
+    },
+    {
+     "hourly_usd": 26.73,
+     "raw": "$23.15 - $30.30  [interval from context: ...proval.   Job details   Hourly rate range*   Undergraduate: [[$23.15 - $30.30]]]",
+     "source": "posting",
+     "job_id": "greenhouse:terrapowerllc:4535620009"
+    },
+    {
+     "hourly_usd": 26.73,
+     "raw": "$23.15 - $30.30  [interval from context: ...proval.   Job details   Hourly rate range*   Undergraduate: [[$23.15 - $30.30]]]",
+     "source": "posting",
+     "job_id": "greenhouse:terrapowerllc:4535630009"
+    },
+    {
+     "hourly_usd": 26.16,
+     "raw": "$23.15-$29.18  [interval from context: ...proval.   Job details   Hourly rate range*   Undergraduate: [[$23.15-$29.18]]]",
+     "source": "posting",
+     "job_id": "greenhouse:terrapowerllc:4557005009"
+    }
+   ],
+   "median_hourly_usd": 26.45,
+   "sources": [
+    "posting"
+   ],
+   "note": ""
+  },
+  {
+   "company": "The American Housing Corporation",
+   "n_open_jobs": 1,
+   "pay_points": [],
+   "median_hourly_usd": null,
+   "sources": [],
+   "note": "no pay found in postings, board APIs, or Levels.fyi"
+  },
+  {
+   "company": "The Exploration Company",
+   "n_open_jobs": 5,
+   "pay_points": [],
+   "median_hourly_usd": null,
+   "sources": [],
+   "note": "no pay found in postings, board APIs, or Levels.fyi"
+  },
+  {
+   "company": "Trace3",
+   "n_open_jobs": 3,
+   "pay_points": [
+    {
+     "hourly_usd": 23.0,
+     "raw": "$18 — $28  [interval from context: ...t is not included in the base salary.  Estimated Pay Range  [[$18 — $28]]]",
+     "source": "posting",
+     "job_id": "greenhouse:trace3:8274792"
+    },
+    {
+     "hourly_usd": 22.0,
+     "raw": "$18 — $26  [interval from context: ...t is not included in the base salary.  Estimated Pay Range  [[$18 — $26]]]",
+     "source": "posting",
+     "job_id": "greenhouse:trace3:8274799"
+    },
+    {
+     "hourly_usd": 19.0,
+     "raw": "$17 — $21  [interval from context: ...t is not included in the base salary.  Estimated Pay Range  [[$17 — $21]]]",
+     "source": "posting",
+     "job_id": "greenhouse:trace3:8460690"
+    }
+   ],
+   "median_hourly_usd": 22.0,
+   "sources": [
+    "posting"
+   ],
+   "note": ""
+  },
+  {
+   "company": "Truveta",
+   "n_open_jobs": 2,
+   "pay_points": [
+    {
+     "hourly_usd": 20.0,
+     "raw": "$20 per hour",
+     "source": "posting",
+     "job_id": "greenhouse:truveta:6249810004"
+    },
+    {
+     "hourly_usd": 45.0,
+     "raw": "$45  [interval from context: ...e full-time positions   The hourly pay for this position is [[$45]]]",
+     "source": "posting",
+     "job_id": "greenhouse:truveta:6290567004"
+    }
+   ],
+   "median_hourly_usd": 32.5,
+   "sources": [
+    "posting"
+   ],
+   "note": ""
+  },
+  {
+   "company": "Twitch",
+   "n_open_jobs": 2,
+   "pay_points": [
+    {
+     "hourly_usd": 65.72,
+     "raw": "$42.5/hr | $88.94/hr",
+     "source": "posting",
+     "job_id": "greenhouse:twitch:8886605002"
+    },
+    {
+     "hourly_usd": 65.72,
+     "raw": "$42.5/hr | $88.94/hr",
+     "source": "posting",
+     "job_id": "greenhouse:twitch:8886748002"
+    }
+   ],
+   "median_hourly_usd": 65.72,
+   "sources": [
+    "posting"
+   ],
+   "note": ""
+  },
+  {
+   "company": "Two Six Technologies",
+   "n_open_jobs": 2,
+   "pay_points": [
+    {
+     "hourly_usd": 30.0,
+     "raw": "$20 — $40  [interval from context: ...general guideline and not a guarantee of rate.  Pay Range  [[$20 — $40]]]",
+     "source": "posting",
+     "job_id": "greenhouse:twosixtechnologies:6142957004"
+    },
+    {
+     "hourly_usd": 32.5,
+     "raw": "$25 — $40  [interval from context: ...general guideline and not a guarantee of rate.  Pay Range  [[$25 — $40]]]",
+     "source": "posting",
+     "job_id": "greenhouse:twosixtechnologies:6236518004"
+    }
+   ],
+   "median_hourly_usd": 31.25,
+   "sources": [
+    "posting"
+   ],
+   "note": ""
+  },
+  {
+   "company": "Until",
+   "n_open_jobs": 1,
+   "pay_points": [
+    {
+     "hourly_usd": 45.0,
+     "raw": {
+      "interval": "per-hour-wage",
+      "min": 40,
+      "max": 50,
+      "currency": "USD",
+      "summary": null
+     },
+     "source": "lever_api",
+     "job_id": "lever:until:b4d67737-7062-458d-8fa9-96faef5f320c"
+    }
+   ],
+   "median_hourly_usd": 45.0,
+   "sources": [
+    "lever_api"
+   ],
+   "note": ""
+  },
+  {
+   "company": "Varda Space Industries",
+   "n_open_jobs": 6,
+   "pay_points": [
+    {
+     "hourly_usd": 33.0,
+     "raw": "$33.00  [interval from context: ...DevOps or systems engineering  Compensation  Hourly Rate : [[$33.00]]]",
+     "source": "posting",
+     "job_id": "greenhouse:vardaspace:7824814003"
+    },
+    {
+     "hourly_usd": 33.0,
+     "raw": "$33.00  [interval from context: ...ience in project teams or labs  Compensation  Hourly Rate : [[$33.00]]]",
+     "source": "posting",
+     "job_id": "greenhouse:vardaspace:8010158003"
+    },
+    {
+     "hourly_usd": 37.0,
+     "raw": "$37.00  [interval from context: ...Embedded Systems, Electronics  Compensation   Hourly Rate : [[$37.00]]]",
+     "source": "posting",
+     "job_id": "greenhouse:vardaspace:8010159003"
+    },
+    {
+     "hourly_usd": 33.0,
+     "raw": "$33.00  [interval from context: ...luid mechanics project or club  Compensation  Hourly Rate : [[$33.00]]]",
+     "source": "posting",
+     "job_id": "greenhouse:vardaspace:8010632003"
+    },
+    {
+     "hourly_usd": 33.0,
+     "raw": "$33.00  [interval from context: ...DevOps or systems engineering  Compensation  Hourly Rate : [[$33.00]]]",
+     "source": "posting",
+     "job_id": "greenhouse:vardaspace:8198267003"
+    },
+    {
+     "hourly_usd": 33.0,
+     "raw": "$33.00  [interval from context: ...miliarity with GD&T concepts.   Compensation  Hourly Rate : [[$33.00]]]",
+     "source": "posting",
+     "job_id": "greenhouse:vardaspace:8227114003"
+    }
+   ],
+   "median_hourly_usd": 33.0,
+   "sources": [
+    "posting"
+   ],
+   "note": ""
+  },
+  {
+   "company": "Verkada",
+   "n_open_jobs": 6,
+   "pay_points": [
+    {
+     "hourly_usd": 31.5,
+     "raw": "$30 — $33  [interval from context: ...estricted Stock Units (RSUs).   Estimated Hourly Pay Range  [[$30 — $33]]]",
+     "source": "posting",
+     "job_id": "greenhouse:verkada:5056164007"
+    },
+    {
+     "hourly_usd": 60.0,
+     "raw": "$55 — $65  [interval from context: ...estricted Stock Units (RSUs).   Estimated Hourly Pay Range  [[$55 — $65]]]",
+     "source": "posting",
+     "job_id": "greenhouse:verkada:5210813007"
+    },
+    {
+     "hourly_usd": 60.0,
+     "raw": "$55 — $65  [interval from context: ...estricted Stock Units (RSUs).   Estimated Hourly Pay Range  [[$55 — $65]]]",
+     "source": "posting",
+     "job_id": "greenhouse:verkada:5210942007"
+    },
+    {
+     "hourly_usd": 60.0,
+     "raw": "$55 — $65  [interval from context: ...estricted Stock Units (RSUs).   Estimated Hourly Pay Range  [[$55 — $65]]]",
+     "source": "posting",
+     "job_id": "greenhouse:verkada:5211595007"
+    },
+    {
+     "hourly_usd": 60.0,
+     "raw": "$55 — $65  [interval from context: ...estricted Stock Units (RSUs).   Estimated Hourly Pay Range  [[$55 — $65]]]",
+     "source": "posting",
+     "job_id": "greenhouse:verkada:5213881007"
+    },
+    {
+     "hourly_usd": 60.0,
+     "raw": "$55 — $65  [interval from context: ...estricted Stock Units (RSUs).   Estimated Hourly Pay Range  [[$55 — $65]]]",
+     "source": "posting",
+     "job_id": "greenhouse:verkada:5219131007"
+    }
+   ],
+   "median_hourly_usd": 60.0,
+   "sources": [
+    "posting"
+   ],
+   "note": ""
+  },
+  {
+   "company": "Vestmark Internship Program",
+   "n_open_jobs": 1,
+   "pay_points": [
+    {
+     "hourly_usd": 20.5,
+     "raw": "$19-$22  [interval from context: ...formation.   Compensation   Hourly compensation ranges from [[$19-$22]]]",
+     "source": "posting",
+     "job_id": "greenhouse:internrecruiting:8310712"
+    }
+   ],
+   "median_hourly_usd": 20.5,
+   "sources": [
+    "posting"
+   ],
+   "note": ""
+  },
+  {
+   "company": "Vital Lyfe",
+   "n_open_jobs": 1,
+   "pay_points": [
+    {
+     "hourly_usd": 31.5,
+     "raw": {
+      "interval": "1 HOUR",
+      "min": 30,
+      "max": 33,
+      "currency": "USD",
+      "summary": "$30 – $33 per hour"
+     },
+     "source": "ashby_api",
+     "job_id": "ashby:vital-lyfe:5b5e7e6d-d59e-410b-9a7f-619717c3c942"
+    }
+   ],
+   "median_hourly_usd": 31.5,
+   "sources": [
+    "ashby_api"
+   ],
+   "note": ""
+  },
+  {
+   "company": "Workshop",
+   "n_open_jobs": 1,
+   "pay_points": [],
+   "median_hourly_usd": null,
+   "sources": [],
+   "note": "no pay found in postings, board APIs, or Levels.fyi"
+  },
+  {
+   "company": "Xcimer Energy",
+   "n_open_jobs": 5,
+   "pay_points": [
+    {
+     "hourly_usd": 30.0,
+     "raw": {
+      "interval": "per-hour-wage",
+      "min": 25,
+      "max": 35,
+      "currency": "USD",
+      "summary": null
+     },
+     "source": "lever_api",
+     "job_id": "lever:xcimer:39fd5473-58a8-446c-86fb-258c1dd0f67d"
+    },
+    {
+     "hourly_usd": 30.0,
+     "raw": {
+      "interval": "per-hour-wage",
+      "min": 25,
+      "max": 35,
+      "currency": "USD",
+      "summary": null
+     },
+     "source": "lever_api",
+     "job_id": "lever:xcimer:4b031cd4-5f45-4d53-9332-dd23bc349480"
+    },
+    {
+     "hourly_usd": 30.0,
+     "raw": {
+      "interval": "per-hour-wage",
+      "min": 25,
+      "max": 35,
+      "currency": "USD",
+      "summary": null
+     },
+     "source": "lever_api",
+     "job_id": "lever:xcimer:89ffbeda-ebea-4539-9676-c6441751b95a"
+    },
+    {
+     "hourly_usd": 30.0,
+     "raw": {
+      "interval": "per-hour-wage",
+      "min": 25,
+      "max": 35,
+      "currency": "USD",
+      "summary": null
+     },
+     "source": "lever_api",
+     "job_id": "lever:xcimer:90cbe0ea-243b-452a-b132-5806fdcf0e84"
+    },
+    {
+     "hourly_usd": 30.0,
+     "raw": {
+      "interval": "per-hour-wage",
+      "min": 25,
+      "max": 35,
+      "currency": "USD",
+      "summary": null
+     },
+     "source": "lever_api",
+     "job_id": "lever:xcimer:fee9965c-8040-4614-8fd1-10bddfe3b911"
+    }
+   ],
+   "median_hourly_usd": 30.0,
+   "sources": [
+    "lever_api"
+   ],
+   "note": ""
+  },
+  {
+   "company": "ZipRecruiter",
+   "n_open_jobs": 1,
+   "pay_points": [
+    {
+     "hourly_usd": 47.5,
+     "raw": "$45.00/hr | $50.00/hr",
+     "source": "posting",
+     "job_id": "greenhouse:ziprecruiter:8180455"
+    }
+   ],
+   "median_hourly_usd": 47.5,
+   "sources": [
+    "posting"
+   ],
+   "note": ""
+  },
+  {
+   "company": "Zoox",
+   "n_open_jobs": 9,
+   "pay_points": [
+    {
+     "hourly_usd": 43.27,
+     "raw": "$5,500 to $9,500  [interval from context: ...Compensation The monthly salary range for this position is [[$5,500 to $9,500]]]",
+     "source": "posting",
+     "job_id": "lever:zoox:0168ad29-2fd8-4c91-865c-b9fff8aa30c1"
+    },
+    {
+     "hourly_usd": 43.27,
+     "raw": "$5,500 to $9,500  [interval from context: ...mpensation    The monthly salary range for this position is [[$5,500 to $9,500]]]",
+     "source": "posting",
+     "job_id": "lever:zoox:1a41e141-7e0b-4474-b4eb-bf89032bd7a8"
+    },
+    {
+     "hourly_usd": 54.81,
+     "raw": "$8,500 to $10,500  [interval from context: ...Compensation The monthly salary range for this position is [[$8,500 to $10,500]]]",
+     "source": "posting",
+     "job_id": "lever:zoox:1e4756a9-74a7-4406-b5d5-6c708db9d92d"
+    },
+    {
+     "hourly_usd": 49.04,
+     "raw": "$6,500 to $10,500  [interval from context: ...Compensation The monthly salary range for this position is [[$6,500 to $10,500]]]",
+     "source": "posting",
+     "job_id": "lever:zoox:7b20b929-d9a4-4995-a472-16cd4925a877"
+    },
+    {
+     "hourly_usd": 46.15,
+     "raw": "$6,500 to $9,500  [interval from context: ...Compensation The monthly salary range for this position is [[$6,500 to $9,500]]]",
+     "source": "posting",
+     "job_id": "lever:zoox:85c6aec7-8da2-445d-9c4d-812365dbce97"
+    },
+    {
+     "hourly_usd": 46.15,
+     "raw": "$6,500 to $9,500  [interval from context: ...Compensation The monthly salary range for this position is [[$6,500 to $9,500]]]",
+     "source": "posting",
+     "job_id": "lever:zoox:88f6cb68-1534-44af-80db-10e43c203520"
+    },
+    {
+     "hourly_usd": 46.15,
+     "raw": "$6,500 to $9,500  [interval from context: ...Compensation The monthly salary range for this position is [[$6,500 to $9,500]]]",
+     "source": "posting",
+     "job_id": "lever:zoox:8b32157b-ab44-4078-85ea-1d8d7b747a20"
+    }
+   ],
+   "median_hourly_usd": 46.15,
+   "sources": [
+    "posting"
+   ],
+   "note": ""
+  }
+ ]
+}

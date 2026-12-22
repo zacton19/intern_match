@@ -577,6 +577,17 @@ def company_signal(company, config):
     return selectivity[tier], tier, key in sources
 
 
+def company_basis(company, config):
+    """Short text saying what a company's rating is based on, e.g. "intern pay ~$62/hr,
+    7 data points", from [selectivity.basis]; None if the config gives no basis.
+
+    Shown next to the rating so a reader can tell a pay-based rating from a hand-made one.
+    """
+    basis = {normalize_company(name): text
+             for name, text in config["selectivity"].get("basis", {}).items()}
+    return basis.get(normalize_company(company))
+
+
 def accessibility(result, resume, config, skills, now=None):
     """(accessibility 0-1, missing required skills) for one ranked result.
 
@@ -628,6 +639,7 @@ def rank(resume, prefs, conn, config, skills, top_n=20, method="combined", sort_
         # For the results page: "company difficulty: very hard (sourced)".
         _, result["company_tier"], result["company_tier_sourced"] = company_signal(
             result["job"]["company"], config)
+        result["company_tier_basis"] = company_basis(result["job"]["company"], config)
     if sort_by == "interview":
         # sorted() is stable, so equal indexes stay in best-match order.
         grouped = sorted(grouped, key=lambda r: r["interview_index"], reverse=True)
