@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block content %}
+<p class="muted">Here's what we read from your resume. Fix anything that's wrong, then show matches.</p>
+<form action="{{ url_for('results') }}" method="post" class="review">
+  <label>Skills <small>(comma-separated)</small>
+    <input type="text" name="skills" value="{{ resume.skills | join(', ') }}">
+  </label>
+
+  <div class="row">
+    <label>Graduation month
+      <select name="grad_month">
+        <option value="">Unknown</option>
+        {% for month in months %}
+        <option value="{{ loop.index }}" {% if resume.grad_month == loop.index %}selected{% endif %}>{{ month }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>Graduation year
+      <input type="number" name="grad_year" min="2000" max="2100" value="{{ resume.grad_year or '' }}">
+    </label>
+  </div>
+
+  <label>Experience
+    <textarea name="experience" rows="6">{{ resume.experience }}</textarea>
+  </label>
+  <label>Projects
+    <textarea name="projects" rows="6">{{ resume.projects }}</textarea>
+  </label>
+
+  <label>Where would you like to work? <small>(comma-separated)</small>
+    <input type="text" name="locations" placeholder="e.g. New York, San Francisco (leave blank for anywhere)">
+    <small>Plain text match against the job's location, so "NYC" won't match "New York".</small>
+  </label>
+  <label class="check"><input type="checkbox" name="remote_ok" checked> Remote is fine</label>
+
+  <label>Work authorization
+    <select name="work_auth" required>
+      <option value="" selected disabled>Choose…</option>
+      {% for value, text in work_auth_options %}
+      <option value="{{ value }}">{{ text }}</option>
+      {% endfor %}
+    </select>
+  </label>
+
+  <input type="hidden" name="text" value="{{ resume.text }}">
+  <button type="submit">Show matches</button>
+</form>
+{% endblock %}

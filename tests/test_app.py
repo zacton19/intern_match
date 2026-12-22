@@ -1,0 +1,322 @@
+"""Web page tests using Flask's test client. Every job and resume here is synthetic (written
+for these tests), the database is a temporary file, and the sentence-transformers model is
+replaced by a tiny fake encoder, so no network access or model download is needed."""
+
+import hashlib
+import io
+import re
+import sqlite3
+
+import numpy as np
+import pymupdf
+import pytest
+
+import app as app_module
+import db
+import matching
+from matching import tokenize
+
+RESUME_TEXT = ("Jane Doe\nEducation\nB.S. Computer Science, Expected May 2027\n"
+               "Experience\nBuilt REST APIs in Python and SQL at a startup.\n"
+               "Projects\nA React web app.\n")
+
+
+class FakeModel:
+    """Stands in for SentenceTransformer: a bag-of-words vector over 64 hashed buckets
+    (same idea as the fake in test_matching.py)."""
+
+    def _vector(self, text):
+        vector = np.zeros(64, dtype=np.float32)
+        for token in tokenize(text):
+            vector[hashlib.sha256(token.encode()).digest()[0] % 64] += 1
+        norm = np.linalg.norm(vector)
+        return vector / norm if norm else vector
+
+    def encode(self, texts, normalize_embeddings=True):
+        if isinstance(texts, str):
+            return self._vector(texts)
+        return np.array([self._vector(t) for t in texts])
+
+
+def make_job(job_id, title, description, source="greenhouse", location="New York, NY",
+             remote=0, is_open=1):
+    """A row for the `jobs` table."""
+    return {"id": job_id, "source": source, "company": "Acme", "external_id": job_id[-1],
+            "title": title, "location": location, "remote": remote,
+            "description": description, "apply_url": f"https://example.com/apply/{job_id[-1]}",
+            "posted_at": None, "first_seen": "2026-12-01", "last_seen": "2026-12-01",
+            "is_open": is_open}
+
+
+JOBS = [
+    make_job("greenhouse:acme:1", "Backend Intern",
+             "Build REST APIs in Python and SQL. Graduating in 2027."),
+    make_job("lever:acme:2", "iOS Intern", "Write Swift and Kotlin mobile apps.", source="lever"),
+    make_job("ashby:acme:3", "Data Intern", "Python, Spark and Kubernetes pipelines.",
+             source="ashby"),
+]
+
+
+def make_pdf(text):
+    """A one-page PDF containing `text`, built in memory."""
+    doc = pymupdf.open()
+    page = doc.new_page()
+    if text:
+        page.insert_text((72, 72), text, fontsize=10)
+    data = doc.tobytes()
+    doc.close()
+    return data
+
+
+def insert_jobs(path, jobs):
+    conn = db.connect(path)
+    for job in jobs:
+        conn.execute(f"INSERT INTO jobs ({', '.join(job)}) VALUES ({', '.join('?' * len(job))})",
+                     list(job.values()))
+    conn.commit()
+    conn.close()
+
+
+@pytest.fixture
+def db_path(tmp_path, monkeypatch):
+    path = tmp_path / "jobs.db"
+    insert_jobs(path, JOBS)
+    monkeypatch.setattr(app_module, "DB_PATH", path)
+    monkeypatch.setattr(matching, "get_model", lambda: FakeModel())
+    return path
+
+
+@pytest.fixture
+def client(db_path):
+    app_module.app.config["TESTING"] = True
+    return app_module.app.test_client()
+
+
+def upload(client, data, filename="resume.pdf"):
+    return client.post("/review", data={"resume": (io.BytesIO(data), filename)},
+                       content_type="multipart/form-data")
+
+
+def results_form(**overrides):
+    form = {"text": RESUME_TEXT, "skills": "python, sql, react", "grad_year": "2027",
+            "grad_month": "5", "experience": "", "projects": "", "locations": "",
+            "remote_ok": "on", "work_auth": "citizen"}
+    form.update(overrides)
+    return form
+
+
+# --- Upload page ------------------------------------------------------------
+
+
+def test_index_shows_drop_zone_and_button(client):
+    html = client.get("/").get_data(as_text=True)
+    assert 'class="dropzone"' in html
+    assert 'type="file"' in html
+    assert "Find matches" in html
+
+
+# --- Upload rejections ------------------------------------------------------
+
+
+def test_review_without_file_asks_for_pdf(client):
+    response = client.post("/review", data={}, content_type="multipart/form-data")
+    assert response.status_code == 400
+    assert "Please choose a PDF resume first." in response.get_data(as_text=True)
+
+
+def test_review_rejects_txt_file(client):
+    response = upload(client, b"%PDF-1.7 hello", filename="resume.txt")
+    assert response.status_code == 400
+    assert "doesn&#39;t look like a PDF" in response.get_data(as_text=True)
+
+
+def test_review_rejects_renamed_non_pdf(client):
+    response = upload(client, b"just some text, not a pdf")
+    assert response.status_code == 400
+    assert "doesn&#39;t look like a PDF" in response.get_data(as_text=True)
+
+
+def test_review_rejects_corrupt_pdf(client):
+    response = upload(client, b"%PDF-1.7\nthis is garbage\x00\xff")
+    assert response.status_code == 400
+    assert "couldn&#39;t read that PDF" in response.get_data(as_text=True)
+
+
+def test_review_rejects_pdf_without_text(client):
+    response = upload(client, make_pdf(""))
+    assert response.status_code == 400
+    assert "found no text" in response.get_data(as_text=True)
+
+
+def test_review_rejects_file_over_5_mb(client):
+    big = b"%PDF-1.7\n" + b"0" * (5 * 1024 * 1024 + 1)
+    response = upload(client, big)
+    assert response.status_code == 413
+    assert "over 5 MB" in response.get_data(as_text=True)
+
+
+# --- Review page ------------------------------------------------------------
+
+
+@pytest.fixture
+def review_html(client):
+    response = upload(client, make_pdf(RESUME_TEXT))
+    assert response.status_code == 200
+    return response.get_data(as_text=True)
+
+
+def test_review_shows_parsed_skills(review_html):
+    skills = re.search(r'name="skills" value="([^"]*)"', review_html).group(1)
+    assert "python" in skills.lower() and "sql" in skills.lower()
+
+
+def test_review_shows_grad_year(review_html):
+    assert 'name="grad_year" min="2000" max="2100" value="2027"' in review_html
+
+
+def test_review_work_auth_has_no_silent_default(review_html):
+    assert '<select name="work_auth" required>' in review_html
+    assert '<option value="" selected disabled>Choose…</option>' in review_html
+
+
+def test_review_offers_four_work_auth_options(review_html):
+    for value in ["citizen", "permanent_resident", "needs_sponsorship", "other"]:
+        assert f'<option value="{value}">' in review_html
+
+
+def test_review_carries_text_in_hidden_field(review_html):
+    hidden = re.search(r'<input type="hidden" name="text" value="([^"]*)"', review_html)
+    assert hidden and "REST APIs" in hidden.group(1)
+
+
+# --- Resume is never stored -------------------------------------------------
+
+
+def file_listing(*folders):
+    """Every file under the folders, skipping caches and hidden tool folders (.venv, .git,
+    browser-tool output) that other programs may change while the tests run."""
+    return {path for folder in folders for path in folder.rglob("*")
+            if not any(part.startswith(".") or part == "__pycache__"
+                       for part in path.relative_to(folder).parts)}
+
+
+def test_uploaded_resume_is_not_stored(client, db_path):
+    folders = [app_module.ROOT, db_path.parent]
+    before = file_listing(*folders)
+    upload(client, make_pdf(RESUME_TEXT))
+    client.post("/results", data=results_form())
+    assert file_listing(*folders) == before
+
+    conn = sqlite3.connect(db_path)
+    tables = {row[0] for row in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+    assert tables == {"jobs", "embeddings"}
+    for table in tables:
+        for row in conn.execute(f"SELECT * FROM {table}"):
+            assert not any(isinstance(v, str) and "Jane Doe" in v for v in row)
+    conn.close()
+
+
+# --- Results page -----------------------------------------------------------
+
+
+@pytest.fixture
+def results_html(client):
+    response = client.post("/results", data=results_form())
+    assert response.status_code == 200
+    return response.get_data(as_text=True)
+
+
+def test_results_show_scores_out_of_100(results_html):
+    assert len(re.findall(r">\d{1,3}/100<", results_html)) == len(JOBS)
+
+
+def test_results_sorted_highest_first(results_html):
+    scores = [int(s) for s in re.findall(r">(\d{1,3})/100<", results_html)]
+    assert scores == sorted(scores, reverse=True)
+    assert scores[0] > scores[-1]
+
+
+def test_results_best_match_comes_first(results_html):
+    assert results_html.index("Backend Intern") < results_html.index("iOS Intern")
+
+
+def test_results_say_where_job_was_found(results_html):
+    for source in ["Greenhouse", "Lever", "Ashby"]:
+        assert f"Found on {source}" in results_html
+
+
+def test_results_apply_links(results_html):
+    for n in [1, 2, 3]:
+        assert (f'<a href="https://example.com/apply/{n}" target="_blank" rel="noopener">Apply</a>'
+                in results_html)
+
+
+def test_results_show_matched_and_missing_skills(results_html):
+    lines = [" ".join(line.split()) for line in
+             re.findall(r'<p class="details">(.*?)</p>', results_html, re.S)]
+    data_line = next(line for line in lines if "kubernetes" in line)  # the Data Intern row
+    assert data_line.startswith("Matched: python · Missing: ")
+    assert "kubernetes" in data_line.split("Missing:")[1]
+
+
+def test_results_show_unknown_requirement_labels(results_html):
+    assert "grad date not stated" in results_html
+
+
+def test_results_message_when_filters_exclude_everything(client):
+    form = results_form(locations="Tokyo", remote_ok="")
+    form.pop("remote_ok")
+    html = client.post("/results", data=form).get_data(as_text=True)
+    assert "No matches" in html
+    assert "/100" not in html
+
+
+def test_results_skip_closed_jobs(client, db_path):
+    insert_jobs(db_path, [make_job("greenhouse:acme:9", "Closed Intern", "Python.", is_open=0)])
+    html = client.post("/results", data=results_form()).get_data(as_text=True)
+    assert "Closed Intern" not in html
+
+
+# --- Escaping ---------------------------------------------------------------
+
+
+def test_job_title_html_is_escaped(client, db_path):
+    insert_jobs(db_path, [make_job("greenhouse:acme:7", "<script>alert(1)</script> Intern",
+                                   "Python and SQL.")])
+    html = client.post("/results", data=results_form()).get_data(as_text=True)
+    assert "<script>alert(1)</script>" not in html
+    assert "&lt;script&gt;alert(1)&lt;/script&gt;" in html
+
+
+# --- Work authorization fallback --------------------------------------------
+
+NO_SPONSOR_JOB = make_job("greenhouse:acme:8", "Sponsor-less Intern",
+                          "Python and SQL. We are unable to sponsor visas.")
+
+
+@pytest.mark.parametrize("work_auth", [None, "", "martian"])
+def test_missing_or_unknown_work_auth_is_treated_as_other(client, db_path, work_auth):
+    # "Other" never excludes the no-sponsorship job; it labels it instead.
+    insert_jobs(db_path, [NO_SPONSOR_JOB])
+    form = results_form(work_auth=work_auth)
+    if work_auth is None:
+        form.pop("work_auth")
+    response = client.post("/results", data=form)
+    assert response.status_code == 200
+    assert "Sponsor-less Intern" in response.get_data(as_text=True)
+
+
+def test_needs_sponsorship_excludes_no_sponsor_job(client, db_path):
+    insert_jobs(db_path, [NO_SPONSOR_JOB])
+    html = client.post("/results", data=results_form(work_auth="needs_sponsorship")).get_data(
+        as_text=True)
+    assert "Sponsor-less Intern" not in html
+
+
+def test_same_posting_in_two_cities_is_one_row(client, db_path):
+    insert_jobs(db_path, [make_job("greenhouse:acme:5", "Backend Intern",
+                                   "Build REST APIs in Python and SQL. Graduating in 2027.",
+                                   location="Boston, MA")])
+    html = client.post("/results", data=results_form()).get_data(as_text=True)
+    assert html.count("Backend Intern") == 1
+    assert "New York, NY; Boston, MA" in html or "Boston, MA; New York, NY" in html

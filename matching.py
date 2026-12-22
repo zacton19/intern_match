@@ -321,10 +321,32 @@ def sort_results(results, method="combined"):
     return sorted(results, key=lambda r: r[SORT_KEYS[method]], reverse=True)
 
 
+def group_duplicates(results):
+    """Collapse the same posting listed in several cities into one result.
+
+    `results` must already be sorted best first, so the first result seen for a
+    (company, title) is the one we keep. Its "locations" key lists every distinct
+    location in the group, joined with "; ". The job dict itself is left untouched.
+    """
+    groups = {}  # (company, title) -> kept result; dicts keep insertion (= score) order
+    for result in results:
+        job = result["job"]
+        key = (job["company"], job["title"])
+        if key not in groups:
+            groups[key] = {**result, "locations": []}
+        location = job["location"]
+        if location and location not in groups[key]["locations"]:
+            groups[key]["locations"].append(location)
+    for result in groups.values():
+        result["locations"] = "; ".join(result["locations"])
+    return list(groups.values())
+
+
 def rank(resume, prefs, conn, config, skills, top_n=20, method="combined"):
-    """The whole pipeline: open jobs -> filter -> score -> sort -> top_n, each with labels."""
+    """The whole pipeline: open jobs -> filter -> score -> sort -> group same postings ->
+    top_n, each with labels."""
     kept = filter_jobs(open_jobs(conn), resume, prefs)
     results = score_jobs(resume, [job for job, _ in kept], conn, config, skills)
     for result, (_, labels) in zip(results, kept):
         result["labels"] = labels
-    return sort_results(results, method)[:top_n]
+    return group_duplicates(sort_results(results, method))[:top_n]

@@ -352,3 +352,48 @@ def test_rank_applies_filters_and_attaches_labels(fake_model, conn, skills):
     results = matching.rank(RESUME, prefs, conn, CONFIG, skills)
     assert [r["job"]["id"] for r in results] == [MATCHING_JOB["id"]]
     assert results[0]["labels"] == ["work authorization not stated", "grad date not stated"]
+
+
+# --- Same posting in several cities -----------------------------------------
+
+
+def result_for(job, score):
+    return {"job": job, "score": score}
+
+
+def test_group_duplicates_keeps_best_score_and_merges_locations():
+    warsaw = make_job(job_id="greenhouse:acme:5", location="Warsaw")
+    vancouver = make_job(job_id="greenhouse:acme:6", location="Vancouver")
+    [result] = matching.group_duplicates([result_for(warsaw, 80), result_for(vancouver, 60)])
+    assert result["score"] == 80
+    assert result["job"]["id"] == warsaw["id"]
+    assert result["locations"] == "Warsaw; Vancouver"
+
+
+def test_group_duplicates_leaves_job_dict_untouched():
+    job = make_job(location="Warsaw")
+    matching.group_duplicates([result_for(job, 80)])
+    assert job["location"] == "Warsaw" and "locations" not in job
+
+
+def test_group_duplicates_skips_empty_and_repeated_locations():
+    jobs = [make_job(job_id=f"greenhouse:acme:{i}", location=loc)
+            for i, loc in enumerate(["Warsaw", "", "Warsaw", "Oslo"])]
+    [result] = matching.group_duplicates([result_for(job, 50) for job in jobs])
+    assert result["locations"] == "Warsaw; Oslo"
+
+
+def test_group_duplicates_keeps_different_titles_apart_in_order():
+    a = make_job(job_id="greenhouse:acme:1", title="Backend Intern")
+    b = make_job(job_id="greenhouse:acme:2", title="Frontend Intern")
+    grouped = matching.group_duplicates([result_for(a, 90), result_for(b, 40)])
+    assert [r["job"]["title"] for r in grouped] == ["Backend Intern", "Frontend Intern"]
+
+
+def test_rank_top_n_counts_groups_not_rows(fake_model, conn, skills):
+    copies = [dict(MATCHING_JOB, id=f"greenhouse:acme:{10 + i}", location=city)
+              for i, city in enumerate(["Reykjavik", "Vancouver", "Warsaw"])]
+    insert_jobs(conn, [*copies, UNRELATED_JOB])
+    results = matching.rank(RESUME, {}, conn, CONFIG, skills, top_n=2)
+    assert [r["job"]["title"] for r in results] == [MATCHING_JOB["title"], UNRELATED_JOB["title"]]
+    assert set(results[0]["locations"].split("; ")) == {"Reykjavik", "Vancouver", "Warsaw"}

@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block content %}
+<form action="{{ url_for('review') }}" method="post" enctype="multipart/form-data">
+  <label class="dropzone" id="dropzone">
+    <input type="file" name="resume" id="resume" accept="application/pdf" required>
+    <span id="filename">Drop your resume PDF here, or click to choose</span>
+    <small>PDF only, up to 5 MB. Your resume is never saved.</small>
+  </label>
+  <button type="submit">Find matches</button>
+</form>
+
+<script>
+  // Plain JS: show the chosen file's name and accept a dropped file.
+  const zone = document.getElementById("dropzone");
+  const input = document.getElementById("resume");
+  const name = document.getElementById("filename");
+  input.addEventListener("change", () => { if (input.files[0]) name.textContent = input.files[0].name; });
+  zone.addEventListener("dragover", (e) => { e.preventDefault(); zone.classList.add("over"); });
+  zone.addEventListener("dragleave", () => zone.classList.remove("over"));
+  zone.addEventListener("drop", (e) => {
+    e.preventDefault();
+    zone.classList.remove("over");
+    input.files = e.dataTransfer.files;
+    input.dispatchEvent(new Event("change"));
+  });
+</script>
+{% endblock %}

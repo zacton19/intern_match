@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block content %}
+{% if matches %}
+<h2>Your top {{ matches | length }} internship{{ "" if matches | length == 1 else "s" }}</h2>
+<ol class="results">
+  {% for m in matches %}
+  {% set band = "high" if m.score >= 70 else ("mid" if m.score >= 40 else "low") %}
+  <li>
+    <div class="job">
+      <div>
+        <strong>{{ m.job.title }}</strong>
+        <div class="muted">{{ m.job.company }}{% if m.locations %} · {{ m.locations }}{% endif %} · Found on {{ m.job.source | capitalize }}</div>
+      </div>
+      <div class="side">
+        <span class="score {{ band }}">{{ m.score }}/100</span>
+        <a href="{{ m.job.apply_url }}" target="_blank" rel="noopener">Apply</a>
+      </div>
+    </div>
+    <p class="details">
+      Matched: {{ m.matched_skills | join(", ") or "none" }}
+      · Missing: {{ m.missing_skills | join(", ") or "none" }}
+      {% for label in m.labels %} · {{ label }}{% endfor %}
+    </p>
+  </li>
+  {% endfor %}
+</ol>
+{% else %}
+<h2>No matches</h2>
+<p>No open internships passed your filters. Try leaving location blank, ticking "Remote is fine",
+  or checking your graduation date.</p>
+{% endif %}
+<p><a href="{{ url_for('index') }}">Start over</a></p>
+{% endblock %}
