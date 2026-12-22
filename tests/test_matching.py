@@ -883,3 +883,12 @@ def test_job_skills_different_skill_lists_do_not_share_results(skills):
     python_only = [s for s in skills if s[0] == "python"]
     assert "docker" in matching.job_skills(JOB_TEXT, skills)
     assert "docker" not in matching.job_skills(JOB_TEXT, python_only)
+
+
+def test_rank_default_top_n_is_20_and_none_returns_all(fake_model, conn, skills):
+    # label/evaluate rely on the default; the web page passes top_n=None to get every job.
+    jobs = [make_job(job_id=f"greenhouse:acme:{i}", title=f"Intern {i}",
+                     description="Python and SQL APIs.") for i in range(25)]
+    insert_jobs(conn, jobs)
+    assert len(matching.rank(RESUME, {}, conn, CONFIG, skills)) == 20
+    assert len(matching.rank(RESUME, {}, conn, CONFIG, skills, top_n=None)) == 25

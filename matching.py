@@ -565,6 +565,7 @@ def rank(resume, prefs, conn, config, skills, top_n=20, method="combined", sort_
     is) are computed over the jobs it is given, so scoring every open job means a job's
     score never changes with the location or work-authorization settings.
     The interview index comes after grouping, so "openings" sees every city of a posting.
+    top_n=None returns every job that passed the filters (list[:None] is the whole list).
     """
     jobs = open_jobs(conn)
     results = score_jobs(resume, jobs, conn, config, skills)

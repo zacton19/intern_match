@@ -402,3 +402,83 @@ def test_new_posting_label_only_on_new_jobs(client, db_path, sort_by):
     assert "· new posting" in details_line(html, "Brand New Intern")
     assert "new posting" not in details_line(html, "Long Open Intern")
     assert "new posting" not in details_line(html, "Backend Intern")  # posted_at unknown
+
+
+# --- "View more" paging -----------------------------------------------------
+# 45 synthetic postings with distinct titles (so none are grouped) and varied skill overlap
+# (so the scores differ). All pass the default filters.
+
+SKILL_POOL = ["Python", "SQL", "React", "Swift", "Kotlin", "Spark", "Go", "Rust"]
+MANY_JOBS = [dict(make_job(f"greenhouse:many:{i}", f"Paging Intern {i:02d}",
+                           " and ".join(SKILL_POOL[i % 8:i % 8 + 1 + i % 4]) + " work."),
+                  external_id=f"many{i}", apply_url=f"https://example.com/many/{i}")
+             for i in range(45)]
+
+
+def result_rows(html):
+    """(is_hidden, main score) for each result row, in page order."""
+    rows = re.findall(r"<li( hidden)?>(.*?)</li>", html, re.S)
+    return [(bool(hidden), int(re.search(r">(\d{1,3})/100<", body).group(1)))
+            for hidden, body in rows]
+
+
+@pytest.fixture
+def many_html(client, db_path):
+    def get(sort_by="match"):
+        insert_jobs(db_path, MANY_JOBS)
+        return client.post("/results", data=results_form(sort_by=sort_by)).get_data(as_text=True)
+    return get
+
+
+TOTAL_MANY = len(JOBS) + len(MANY_JOBS)  # 48
+
+
+@pytest.mark.parametrize("sort_by", ["match", "interview"])
+def test_first_page_visible_rest_hidden(many_html, sort_by):
+    rows = result_rows(many_html(sort_by))
+    assert len(rows) == TOTAL_MANY
+    assert [hidden for hidden, _ in rows] == [False] * app_module.PAGE_SIZE + [True] * (
+        TOTAL_MANY - app_module.PAGE_SIZE)
+
+
+@pytest.mark.parametrize("sort_by", ["match", "interview"])
+def test_paged_results_show_count_button_and_script(many_html, sort_by):
+    html = many_html(sort_by)
+    assert f'Showing <span id="shown">20</span> of {TOTAL_MANY}' in html
+    assert '<button type="button" id="more">View more</button>' in html
+    assert "<script>" in html and "const pageSize = 20;" in html
+
+
+@pytest.mark.parametrize("sort_by", ["match", "interview"])
+def test_visible_rows_are_the_top_scores(many_html, sort_by):
+    scores = [score for _, score in result_rows(many_html(sort_by))]
+    assert scores == sorted(scores, reverse=True)
+    visible = scores[:app_module.PAGE_SIZE]
+    assert all(s <= visible[-1] for s in scores[app_module.PAGE_SIZE:])
+    assert len(set(scores)) > 1  # the synthetic jobs really do score differently
+
+
+@pytest.mark.parametrize("sort_by", ["match", "interview"])
+def test_few_results_have_no_hidden_rows_or_button(client, sort_by):
+    html = client.post("/results", data=results_form(sort_by=sort_by)).get_data(as_text=True)
+    rows = result_rows(html)
+    assert len(rows) == len(JOBS) and not any(hidden for hidden, _ in rows)
+    assert f'Showing <span id="shown">{len(JOBS)}</span> of {len(JOBS)}' in html
+    assert 'id="more"' not in html
+    assert "<script>" not in html
+
+
+def test_exactly_page_size_results_has_no_button(client, monkeypatch):
+    monkeypatch.setattr(app_module, "PAGE_SIZE", len(JOBS))
+    html = client.post("/results", data=results_form()).get_data(as_text=True)
+    assert not any(hidden for hidden, _ in result_rows(html))
+    assert 'id="more"' not in html
+
+
+def test_page_size_comes_from_app_setting(many_html, monkeypatch):
+    monkeypatch.setattr(app_module, "PAGE_SIZE", 3)
+    html = many_html()
+    rows = result_rows(html)
+    assert [hidden for hidden, _ in rows] == [False] * 3 + [True] * (TOTAL_MANY - 3)
+    assert f'Showing <span id="shown">3</span> of {TOTAL_MANY}' in html
+    assert "const pageSize = 3;" in html

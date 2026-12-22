@@ -1,6 +1,6 @@
 # Intern Match
 
-Intern Match is a small Flask app that matches a student's resume to open computer science internships. You upload a resume PDF. The app parses it in memory and shows a review page. On that page you can correct the skills, graduation date, highest degree, experience and projects it found, add a location preference and your US work authorization, and choose whether to rank by best match or by interview chance. It then removes internships that clearly conflict with your details and scores the rest from 0 to 100. You see the top 20, highest first, each with where it was found and an apply link. The optional interview chance ranking is an estimate from posting signals, not a probability (see below). The scores are deliberately brutally honest. They use fixed anchors and are never rescaled for each search, so a weak match scores low even when it is the best one available. The internships come only from the public Greenhouse, Lever and Ashby job board APIs. Besides a hand-picked company list, `discover.py` finds more companies from the public SpeedyApply internship list on GitHub; their jobs are still fetched from those same APIs.
+Intern Match is a small Flask app that matches a student's resume to open computer science internships. You upload a resume PDF. The app parses it in memory and shows a review page. On that page you can correct the skills, graduation date, highest degree, experience and projects it found, add a location preference and your US work authorization, and choose whether to rank by best match or by interview chance. It then removes internships that clearly conflict with your details and scores the rest from 0 to 100. All the internships that pass are ranked once per search. You see the top 20 first, highest first, each with where it was found and an apply link, and a "View more" button shows 20 more at a time. The optional interview chance ranking is an estimate from posting signals, not a probability (see below). The scores are deliberately brutally honest. They use fixed anchors and are never rescaled for each search, so a weak match scores low even when it is the best one available. The internships come only from the public Greenhouse, Lever and Ashby job board APIs. Besides a hand-picked company list, `discover.py` finds more companies from the public SpeedyApply internship list on GitHub; their jobs are still fetched from those same APIs.
 
 ## Setup
 
@@ -88,7 +88,8 @@ pytest
     accessibility: degree | grad fit | required skills | age | openings
           |       interview index = match score * accessibility (* boost if < 3 days old)
           v
-    (re-sort by interview index if chosen) -> top 20
+    (re-sort by interview index if chosen) -> every kept job, ranked
+          |       (the page shows 20 at a time; "View more" reveals the next 20)
           |
           v
   app.py (Flask + Jinja)

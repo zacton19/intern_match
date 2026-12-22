@@ -1,7 +1,8 @@
 {% extends "base.html" %}
 {% block content %}
 {% if matches %}
-<h2>Your top {{ matches | length }} internship{{ "" if matches | length == 1 else "s" }}</h2>
+<h2>Your top internship{{ "" if matches | length == 1 else "s" }}</h2>
+<p class="muted">Showing <span id="shown">{{ [page_size, matches | length] | min }}</span> of {{ matches | length }}</p>
 {% if sort_by == "interview" %}
 <p class="muted">Interview chance is an estimate from posting signals (degree, grad year, required skills, posting age, openings, a boost for postings under {{ new_days }} days old), not a probability.</p>
 {% endif %}
@@ -14,7 +15,8 @@
     {% set main, main_caption, other, other_caption = m.score, "match", m.interview_index, "interview chance" %}
   {% endif %}
   {% set band = "high" if main >= 70 else ("mid" if main >= 40 else "low") %}
-  <li>
+  {# Every result is in the page; rows after the first page wait hidden for "View more". #}
+  <li{% if loop.index > page_size %} hidden{% endif %}>
     <div class="job">
       <div>
         <strong>{{ m.job.title }}</strong>
@@ -41,6 +43,22 @@
   </li>
   {% endfor %}
 </ol>
+{% if matches | length > page_size %}
+<button type="button" id="more">View more</button>
+
+<script>
+  // Plain JS: each click un-hides the next page of rows; the button goes when none are left.
+  const pageSize = {{ page_size }};
+  const button = document.getElementById("more");
+  const shown = document.getElementById("shown");
+  button.addEventListener("click", () => {
+    const hidden = document.querySelectorAll(".results li[hidden]");
+    for (const row of Array.from(hidden).slice(0, pageSize)) row.hidden = false;
+    shown.textContent = document.querySelectorAll(".results li:not([hidden])").length;
+    if (hidden.length <= pageSize) button.hidden = true;
+  });
+</script>
+{% endif %}
 {% else %}
 <h2>No matches</h2>
 <p>No open internships passed your filters. Try leaving location blank, ticking "Remote is fine",

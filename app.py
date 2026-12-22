@@ -20,6 +20,7 @@ from resume_parser import load_skills, parse_resume
 
 ROOT = Path(__file__).parent
 MAX_UPLOAD_MB = 5
+PAGE_SIZE = 20  # results shown at first, and how many more each "View more" click reveals
 
 with open(ROOT / "config.toml", "rb") as f:
     CONFIG = tomllib.load(f)
@@ -116,11 +117,13 @@ def results():
     sort_by = "interview" if form.get("sort_by") == "interview" else "match"
     conn = db.connect(DB_PATH)  # one connection per request; sqlite connections aren't shared
     try:
-        matches = matching.rank(resume, prefs, conn, CONFIG, SKILLS, top_n=20, sort_by=sort_by)
+        # Rank every job that passed the filters once; the page shows PAGE_SIZE at a time.
+        matches = matching.rank(resume, prefs, conn, CONFIG, SKILLS, top_n=None, sort_by=sort_by)
     finally:
         conn.close()
     new_days = CONFIG["interview"]["new_posting_days"]
-    return render_template("results.html", matches=matches, sort_by=sort_by, new_days=new_days)
+    return render_template("results.html", matches=matches, sort_by=sort_by, new_days=new_days,
+                           page_size=PAGE_SIZE)
 
 
 if __name__ == "__main__":
