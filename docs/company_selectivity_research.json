@@ -1,0 +1,1227 @@
+{
+ "method": {
+  "date": "2026-12-22",
+  "how_the_top_100_was_chosen": "The 100 companies with the most internship listings in the public SpeedyApply 2027 SWE College Jobs list (https://github.com/speedyapply/2027-SWE-College-Jobs). Ties were broken by whether the company has jobs in our data/jobs.db, then alphabetically. Listing count measures how much a company posts, not how selective it is.",
+  "what_was_searched_for": "Published figures on internship (or, failing that, company-wide) applications received, interview rate, acceptance/hire rate, or hires plus applications from which a rate can be computed.",
+  "rules": [
+   "Never invent or estimate a number: every figure comes from a page that was opened, with its URL and an exact quote containing the number.",
+   "source_quality: 'official' = the company itself (careers site, report, press release, executive on record); 'press' = reputable news outlet attributing the figure; 'unsourced' = blogs, prep-company guides, crowd sites or pages with no source.",
+   "Only official and press figures were counted. Unsourced figures are recorded here for completeness but were not used for any rating.",
+   "scope: 'intern' = the internship program, 'company' = all jobs company-wide. Company-wide figures (often including non-tech roles) and intern headcounts without application counts do not show how hard an internship interview is, so they were not used either.",
+   "The same statistic copied across sites was recorded once, from the most original source found.",
+   "'figures': [] with 'no public data found' is the expected result for most companies."
+  ],
+  "result": "Only 2 of the 100 companies had a credible (official or press) internship selectivity figure: applications and seats for the internship program itself. Those two are the only source-backed entries in config.toml [selectivity]: Gecko Robotics and CVS Health. Every other rating in config.toml is the owner's judgment.",
+  "rated_in_config_with_source": [
+   "Gecko Robotics",
+   "CVS Health"
+  ]
+ },
+ "companies": [
+  {
+   "rank": 1,
+   "company": "Amazon",
+   "speedyapply_listings": 28,
+   "in_our_job_data": false,
+   "figures": [
+    {
+     "metric": "applications",
+     "value": "more than 30 million",
+     "scope": "company",
+     "year": "2020",
+     "source_quality": "official",
+     "url": "https://www.aboutamazon.com/md/news/job-creation-and-investment/amazon-career-day-2021-is-americas-biggest-training-and-recruiting-event",
+     "quote": "The company received more than 30 million job applications for roles at Amazon in 2020, almost double the number from 2019."
+    },
+    {
+     "metric": "hires",
+     "value": "more than 10,000",
+     "scope": "intern",
+     "year": "2021",
+     "source_quality": "official",
+     "url": "https://www.aboutamazon.com/news/workplace/amazon-welcomes-the-largest-global-intern-class-yet",
+     "quote": "with more than 10,000 young professionals working across 45 countries"
+    },
+    {
+     "metric": "applications",
+     "value": "more than 8,000",
+     "scope": "intern",
+     "year": "2023",
+     "source_quality": "official",
+     "url": "https://www.aboutamazon.in/md/news/community/amazon-offer-internship-to-68-amazon-future-engineer-scholars",
+     "quote": "This year Amazon received more than 8,000 applicants with an acceptance rate of 7%"
+    },
+    {
+     "metric": "acceptance_rate",
+     "value": "7%",
+     "scope": "intern",
+     "year": "2023",
+     "source_quality": "official",
+     "url": "https://www.aboutamazon.in/md/news/community/amazon-offer-internship-to-68-amazon-future-engineer-scholars",
+     "quote": "This year Amazon received more than 8,000 applicants with an acceptance rate of 7%"
+    }
+   ],
+   "note": "30M applications covers all roles incl. warehouse/operations. 10,000 interns is the 2021 global intern class (no applicant count given). The 8,000 applicants / 7% figure is a narrow India-only Amazon Future Engineer scholar internship (68 selected), NOT representative of US SDE internships. No official US SDE intern acceptance rate found."
+  },
+  {
+   "rank": 2,
+   "company": "Rivian",
+   "speedyapply_listings": 16,
+   "in_our_job_data": false,
+   "figures": [
+    {
+     "metric": "applications",
+     "value": "40,000+",
+     "scope": "intern",
+     "year": "2022",
+     "source_quality": "unsourced",
+     "url": "https://resources.ripplematch.com/rivian-campus-forward-award-winner-2022",
+     "quote": "40,000+ annual applicants"
+    }
+   ],
+   "note": "RippleMatch (recruiting platform) write-up of Rivian's 2022 Campus Forward Award; figure refers to University Recruiting team applicants (interns + new grads likely), no Rivian person quoted. Page also says internship serves 'hundreds of diverse students each year' and 70% of interns return. Extern's '50-100 interns' estimate not recorded (unsourced estimate)."
+  },
+  {
+   "rank": 3,
+   "company": "Microsoft",
+   "speedyapply_listings": 6,
+   "in_our_job_data": false,
+   "figures": [
+    {
+     "metric": "applications",
+     "value": "millions",
+     "scope": "company",
+     "year": "2018",
+     "source_quality": "press",
+     "url": "https://www.cnbc.com/2018/05/16/how-to-land-a-job-at-microsoft.html",
+     "quote": "receives millions of applicants each year"
+    },
+    {
+     "metric": "hires",
+     "value": "15,000-20,000 external hires per year",
+     "scope": "company",
+     "year": "2018",
+     "source_quality": "press",
+     "url": "https://www.cnbc.com/2018/05/16/how-to-land-a-job-at-microsoft.html",
+     "quote": "each year, Microsoft hires between 15,000 and 20,000 workers externally and approximately the same number internally."
+    },
+    {
+     "metric": "acceptance_rate",
+     "value": "approximately 1-2%",
+     "scope": "intern",
+     "year": "unknown",
+     "source_quality": "unsourced",
+     "url": "https://github.com/CourtneyThurston/microsoft-internships",
+     "quote": "From online application through to hire stage, the acceptance rate for Internship and New Grad roles is approximately 1-2%."
+    },
+    {
+     "metric": "interview_rate",
+     "value": "about 10% (cold application to phone screen)",
+     "scope": "intern",
+     "year": "unknown",
+     "source_quality": "unsourced",
+     "url": "https://github.com/CourtneyThurston/microsoft-internships",
+     "quote": "The probability of cold applying online to getting a phone screen is about 10%."
+    }
+   ],
+   "note": "CNBC figures are from Microsoft's head of talent acquisition (2018), company-wide. GitHub README is anecdote-based personal advice; it is also the source Extern cites for '1,700-2,000 SWE interns and 300 Explore interns in the US' (not separately recorded). Microsoft publishes no official intern acceptance rate."
+  },
+  {
+   "rank": 4,
+   "company": "Apex Technology",
+   "speedyapply_listings": 5,
+   "in_our_job_data": true,
+   "figures": [],
+   "note": "no public data found (not researched in depth: generic/ambiguous company name, obscure)"
+  },
+  {
+   "rank": 5,
+   "company": "Bandwidth",
+   "speedyapply_listings": 5,
+   "in_our_job_data": true,
+   "figures": [],
+   "note": "no public data found; internship page (bandwidth.com/internship) gives program details only (Raleigh/Denver), no counts."
+  },
+  {
+   "rank": 6,
+   "company": "Collaborative Robotics",
+   "speedyapply_listings": 5,
+   "in_our_job_data": true,
+   "figures": [],
+   "note": "no public data found"
+  },
+  {
+   "rank": 7,
+   "company": "Hermeus",
+   "speedyapply_listings": 5,
+   "in_our_job_data": true,
+   "figures": [],
+   "note": "no public data found; internships page lists process only."
+  },
+  {
+   "rank": 8,
+   "company": "Palantir",
+   "speedyapply_listings": 5,
+   "in_our_job_data": true,
+   "figures": [
+    {
+     "metric": "applications",
+     "value": "over 500",
+     "scope": "intern",
+     "year": "2025",
+     "source_quality": "press",
+     "url": "https://www.aol.com/articles/forget-college-palantir-wants-hire-100003235.html",
+     "quote": "Over 500 people applied to the first cohort, and 22 are currently in the program, according to head of talent Marge York."
+    },
+    {
+     "metric": "hires",
+     "value": "22",
+     "scope": "intern",
+     "year": "2025",
+     "source_quality": "press",
+     "url": "https://www.aol.com/articles/forget-college-palantir-wants-hire-100003235.html",
+     "quote": "Over 500 people applied to the first cohort, and 22 are currently in the program, according to head of talent Marge York."
+    },
+    {
+     "metric": "acceptance_rate",
+     "value": "~2-3% (approximately 100-120 offers from 50,000+ applications)",
+     "scope": "intern",
+     "year": "unknown",
+     "source_quality": "unsourced",
+     "url": "https://www.extern.com/post/palantir-internship-guide",
+     "quote": "Acceptance rate | ~2–3% (approximately 100–120 offers from 50,000+ applications)."
+    }
+   ],
+   "note": "Business Insider (syndicated on AOL, Nov 2025) figures are for Palantir's Meritocracy Fellowship (paid program for high-school grads skipping college), not the standard SWE internship (~4.4% implied). Extern's 2-3% is an unsourced estimate."
+  },
+  {
+   "rank": 9,
+   "company": "Skydio",
+   "speedyapply_listings": 5,
+   "in_our_job_data": true,
+   "figures": [],
+   "note": "no public data found"
+  },
+  {
+   "rank": 10,
+   "company": "Verkada",
+   "speedyapply_listings": 5,
+   "in_our_job_data": true,
+   "figures": [
+    {
+     "metric": "hires",
+     "value": "30",
+     "scope": "intern",
+     "year": "2025",
+     "source_quality": "official",
+     "url": "https://www.verkada.com/blog/engineering-at-verkada-a-look-into-verkadas-2025-software-internship/",
+     "quote": "This year, we hosted 30 software engineering interns from schools all over the U.S. and Canada."
+    }
+   ],
+   "note": "Only intern class size published; no applicant count or rate."
+  },
+  {
+   "rank": 11,
+   "company": "Aerospace",
+   "speedyapply_listings": 5,
+   "in_our_job_data": false,
+   "figures": [],
+   "note": "no public data found for applications/hires (The Aerospace Corporation). Press page mentions 42 interns spotlighted on social media and 58% of eligible interns converting to full-time, but no cohort size or applicant count."
+  },
+  {
+   "rank": 12,
+   "company": "AeroVironment",
+   "speedyapply_listings": 5,
+   "in_our_job_data": false,
+   "figures": [],
+   "note": "no public data found; a Built In job posting describes a program as 'highly selective, hosting only a handful of interns each year' (not verified, no number)."
+  },
+  {
+   "rank": 13,
+   "company": "ASML",
+   "speedyapply_listings": 5,
+   "in_our_job_data": false,
+   "figures": [],
+   "note": "no verified figure. Search snippet of ASML's careers site said 'around 600 interns ... every year' worldwide, but the page returned 404 when opened, so not recorded. US page says ASML is unable to accept open applications."
+  },
+  {
+   "rank": 14,
+   "company": "Astranis Space Technologies",
+   "speedyapply_listings": 5,
+   "in_our_job_data": false,
+   "figures": [],
+   "note": "no public data found"
+  },
+  {
+   "rank": 15,
+   "company": "CACI",
+   "speedyapply_listings": 5,
+   "in_our_job_data": false,
+   "figures": [
+    {
+     "metric": "hires",
+     "value": "268",
+     "scope": "intern",
+     "year": "2025",
+     "source_quality": "official",
+     "url": "https://www.3blmedia.com/news/shaping-future-inside-look-cacis-internship-program",
+     "quote": "This summer, CACI hosted 268 interns representing nearly 90 schools and 30 areas of study."
+    }
+   ],
+   "note": "CACI press release distributed via 3BL Media (Oct 27, 2025). Also: 'Last summer, 86% of interns accepted full-time offers with CACI.' No applicant count."
+  },
+  {
+   "rank": 16,
+   "company": "Clearwater Analytics",
+   "speedyapply_listings": 5,
+   "in_our_job_data": false,
+   "figures": [],
+   "note": "no public data found"
+  },
+  {
+   "rank": 17,
+   "company": "Copart",
+   "speedyapply_listings": 5,
+   "in_our_job_data": false,
+   "figures": [],
+   "note": "no public data found"
+  },
+  {
+   "rank": 18,
+   "company": "Docusign",
+   "speedyapply_listings": 5,
+   "in_our_job_data": false,
+   "figures": [
+    {
+     "metric": "hires",
+     "value": "36",
+     "scope": "intern",
+     "year": "2026",
+     "source_quality": "official",
+     "url": "https://www.docusign.com/blog/summer-of-innovation-docusign-intern-class-of-2026",
+     "quote": "This summer, 36 interns joined us across our U.S. offices in Chicago, San Francisco, and Seattle."
+    }
+   ],
+   "note": "Only intern class size published; no applicant count or rate."
+  },
+  {
+   "rank": 19,
+   "company": "Garmin",
+   "speedyapply_listings": 5,
+   "in_our_job_data": false,
+   "figures": [
+    {
+     "metric": "hires",
+     "value": "a little over 330",
+     "scope": "intern",
+     "year": "2025",
+     "source_quality": "official",
+     "url": "https://www.garmin.com/en-US/blog/general/creating-careers-garmins-internship-program/",
+     "quote": "This summer, a little over 330 interns spanning 17 U.S. locations joined the Garmin team."
+    }
+   ],
+   "note": "Garmin blog post is undated; year 2025 per Extern's guide citing it (post references 2024 Vault ranking). No applicant count."
+  },
+  {
+   "rank": 20,
+   "company": "General Dynamics Mission Systems",
+   "speedyapply_listings": 5,
+   "in_our_job_data": false,
+   "figures": [],
+   "note": "no verified figure. Search snippets of GDMS's own articles report ~250 interns (2024, 2025) and >65% conversion, but gdmissionsystems.com returned 403 when opened, so quotes could not be verified and are not recorded."
+  },
+  {
+   "rank": 21,
+   "company": "GPC",
+   "speedyapply_listings": 5,
+   "in_our_job_data": false,
+   "figures": [],
+   "note": "no public data found (Genuine Parts Company; Atlanta 10-week program, no counts)"
+  },
+  {
+   "rank": 22,
+   "company": "Hewlett Packard Enterprise",
+   "speedyapply_listings": 5,
+   "in_our_job_data": false,
+   "figures": [
+    {
+     "metric": "hires",
+     "value": "more than 1000",
+     "scope": "intern",
+     "year": "unknown",
+     "source_quality": "official",
+     "url": "https://careers.hpe.com/students",
+     "quote": "Each year, HPE welcomes more than 1000 interns across the globe."
+    }
+   ],
+   "note": "Global intern count; no applicant count."
+  },
+  {
+   "rank": 23,
+   "company": "Honeywell",
+   "speedyapply_listings": 5,
+   "in_our_job_data": false,
+   "figures": [
+    {
+     "metric": "hires",
+     "value": "1,900",
+     "scope": "intern",
+     "year": "unknown (recent cycle)",
+     "source_quality": "official",
+     "url": "https://www.honeywell.com/us/en/careers/your-career-journey/early-career",
+     "quote": "In our recent university relations hiring cycle, Honeywell welcomed 1,900 intern and co-op students."
+    },
+    {
+     "metric": "hires",
+     "value": "more than 700",
+     "scope": "intern",
+     "year": "2026",
+     "source_quality": "official",
+     "url": "https://www.honeywellaerospace.com/us/en/company/newsroom/2026/09/honeywell-aerospace-celebrates-record-breaking-intern-class",
+     "quote": "more than 700 interns representing 100 universities and high schools around the world"
+    }
+   ],
+   "note": "1,900 = company-wide interns+co-ops; 700+ = Honeywell Aerospace only (Sept 1, 2026 release; record class; ~80% return full-time). No applicant counts."
+  },
+  {
+   "rank": 24,
+   "company": "HP",
+   "speedyapply_listings": 5,
+   "in_our_job_data": false,
+   "figures": [],
+   "note": "no verified figure. Search results mention HP welcoming 'over 200 interns' for summer 2020 (Glassdoor company update) and 1,300 virtual 'Summer Scholars' in 2020 (not a regular internship); not opened/verified, not recorded."
+  },
+  {
+   "rank": 25,
+   "company": "Keysight Technologies",
+   "speedyapply_listings": 5,
+   "in_our_job_data": false,
+   "figures": [],
+   "note": "no public data found; careers site only says it hires 'hundreds of the best students' yearly for internships and full-time combined."
+  },
+  {
+   "rank": 26,
+   "company": "KLA",
+   "speedyapply_listings": 5,
+   "in_our_job_data": false,
+   "figures": [],
+   "note": "no public data found"
+  },
+  {
+   "rank": 27,
+   "company": "Lockheed Martin",
+   "speedyapply_listings": 5,
+   "in_our_job_data": false,
+   "figures": [
+    {
+     "metric": "hires",
+     "value": "2,600",
+     "scope": "intern",
+     "year": "2020",
+     "source_quality": "press",
+     "url": "https://www.defenseone.com/business/2020/05/defense-companies-scramble-make-virtual-internships-work/165618/",
+     "quote": "which has 2,600 interns this year, about half of which are working virtually"
+    }
+   ],
+   "note": "Intern headcount only; no applications count found. Lockheed's own 2020 feature reportedly says '2,400 interns' (lockheedmartin.com/en-us/news/features/2020/interns-accrued-years-of-service-before-joining-lm.html) but the page returned 403 so it could not be verified. Careers site says it hires 'thousands of interns' yearly."
+  },
+  {
+   "rank": 28,
+   "company": "Lucid Motors",
+   "speedyapply_listings": 5,
+   "in_our_job_data": false,
+   "figures": [],
+   "note": "no public data found"
+  },
+  {
+   "rank": 29,
+   "company": "Motorola Solutions",
+   "speedyapply_listings": 5,
+   "in_our_job_data": false,
+   "figures": [],
+   "note": "no public data found"
+  },
+  {
+   "rank": 30,
+   "company": "Nintendo",
+   "speedyapply_listings": 5,
+   "in_our_job_data": false,
+   "figures": [
+    {
+     "metric": "acceptance_rate",
+     "value": "below 5%",
+     "scope": "intern",
+     "year": "unknown",
+     "source_quality": "unsourced",
+     "url": "https://www.extern.com/post/nintendo-internship-guide",
+     "quote": "the estimated acceptance rate sits below 5%"
+    },
+    {
+     "metric": "hires",
+     "value": "fewer than 25",
+     "scope": "intern",
+     "year": "unknown",
+     "source_quality": "unsourced",
+     "url": "https://www.extern.com/post/nintendo-internship-guide",
+     "quote": "Nintendo fills fewer than 25 internship positions every summer"
+    }
+   ],
+   "note": "Only unsourced estimates from a prep-company guide (no citation). Vault lists program at 101+ interns, conflicting."
+  },
+  {
+   "rank": 31,
+   "company": "OCLC",
+   "speedyapply_listings": 5,
+   "in_our_job_data": false,
+   "figures": [],
+   "note": "no public data found"
+  },
+  {
+   "rank": 32,
+   "company": "Rockwell Automation",
+   "speedyapply_listings": 5,
+   "in_our_job_data": false,
+   "figures": [],
+   "note": "no public data found"
+  },
+  {
+   "rank": 33,
+   "company": "State Street",
+   "speedyapply_listings": 5,
+   "in_our_job_data": false,
+   "figures": [],
+   "note": "no public data found (an Extern guide estimates <8% for a follow-on track, not verified/opened)"
+  },
+  {
+   "rank": 34,
+   "company": "Waymo",
+   "speedyapply_listings": 5,
+   "in_our_job_data": false,
+   "figures": [],
+   "note": "no public data found; Extern guide cites ~60% return-offer rate (community-reported), which is conversion, not selectivity"
+  },
+  {
+   "rank": 35,
+   "company": "Allegion",
+   "speedyapply_listings": 4,
+   "in_our_job_data": false,
+   "figures": [],
+   "note": "no public data found"
+  },
+  {
+   "rank": 36,
+   "company": "Aptiv",
+   "speedyapply_listings": 4,
+   "in_our_job_data": false,
+   "figures": [],
+   "note": "no public data found"
+  },
+  {
+   "rank": 37,
+   "company": "Blue Origin",
+   "speedyapply_listings": 4,
+   "in_our_job_data": false,
+   "figures": [],
+   "note": "no public data found; ZeroG Talent blog gives an unsourced 42% intern-to-full-time conversion rate (not selectivity)"
+  },
+  {
+   "rank": 38,
+   "company": "Boston Dynamics",
+   "speedyapply_listings": 4,
+   "in_our_job_data": false,
+   "figures": [],
+   "note": "no public data found"
+  },
+  {
+   "rank": 39,
+   "company": "General Motors",
+   "speedyapply_listings": 4,
+   "in_our_job_data": false,
+   "figures": [],
+   "note": "No verified figure. GM newsroom (news.gm.com ... 2026/jul/0730-mary-barra-intern-day.html) reportedly says GM hosted 562 interns in 2026 and gm.com/stories/2020-interns says 500+ in 2020, but both pages returned 403 so quotes could not be verified. No applications count found."
+  },
+  {
+   "rank": 40,
+   "company": "Marvell",
+   "speedyapply_listings": 4,
+   "in_our_job_data": false,
+   "figures": [],
+   "note": "No verified figure. Marvell blog (marvell.com/blogs/the-marvell-internship-experience-voices-from-the-program.html) reportedly says the 2026 cohort is 'more than 500 interns from over 100 universities', but the page returned 403. No applications count found."
+  },
+  {
+   "rank": 41,
+   "company": "Meta",
+   "speedyapply_listings": 4,
+   "in_our_job_data": false,
+   "figures": [
+    {
+     "metric": "acceptance_rate",
+     "value": "1 to 3%",
+     "scope": "intern",
+     "year": "2026",
+     "source_quality": "unsourced",
+     "url": "https://www.extern.com/post/meta-internship-guide",
+     "quote": "widely quoted around 1 to 3% of applicants"
+    }
+   ],
+   "note": "Meta publishes no official internship acceptance rate or application count (Simplify FAQ explicitly says so). The 1-3% is a community estimate citing a blog (whali.co.uk)."
+  },
+  {
+   "rank": 42,
+   "company": "Peraton",
+   "speedyapply_listings": 4,
+   "in_our_job_data": false,
+   "figures": [
+    {
+     "metric": "hires",
+     "value": "over 120",
+     "scope": "intern",
+     "year": "2025",
+     "source_quality": "official",
+     "url": "https://www.peraton.com/news/interns-today-leaders-tomorrow-peraton-celebrates-the-next-generation-of-professionals-on-national-intern-day",
+     "quote": "recently welcomed more 120 interns"
+    }
+   ],
+   "note": "Intern headcount only; no applications count found."
+  },
+  {
+   "rank": 43,
+   "company": "SWBC",
+   "speedyapply_listings": 4,
+   "in_our_job_data": false,
+   "figures": [],
+   "note": "no public data found"
+  },
+  {
+   "rank": 44,
+   "company": "Trimble",
+   "speedyapply_listings": 4,
+   "in_our_job_data": false,
+   "figures": [],
+   "note": "no public data found"
+  },
+  {
+   "rank": 45,
+   "company": "Base Power Company",
+   "speedyapply_listings": 3,
+   "in_our_job_data": true,
+   "figures": [],
+   "note": "no public data found"
+  },
+  {
+   "rank": 46,
+   "company": "Match Group",
+   "speedyapply_listings": 3,
+   "in_our_job_data": true,
+   "figures": [],
+   "note": "no public data found"
+  },
+  {
+   "rank": 47,
+   "company": "Minitab",
+   "speedyapply_listings": 3,
+   "in_our_job_data": true,
+   "figures": [],
+   "note": "no public data found"
+  },
+  {
+   "rank": 48,
+   "company": "Planet",
+   "speedyapply_listings": 3,
+   "in_our_job_data": true,
+   "figures": [],
+   "note": "no public data found"
+  },
+  {
+   "rank": 49,
+   "company": "Reflect Orbital",
+   "speedyapply_listings": 3,
+   "in_our_job_data": true,
+   "figures": [],
+   "note": "no public data found (the 250,000/182,000 'applications' figures in press are customer sunlight-reservation requests, not job applications); ~26 employees per Built In"
+  },
+  {
+   "rank": 50,
+   "company": "Samsung Semiconductor",
+   "speedyapply_listings": 3,
+   "in_our_job_data": true,
+   "figures": [
+    {
+     "metric": "hires",
+     "value": "114 college interns",
+     "scope": "intern",
+     "year": "2026",
+     "source_quality": "official",
+     "url": "https://semiconductor.samsung.com/sas/local-news/how-interns-are-learning-growing-and-making-an-impact-at-samsung-austin-semiconductor/",
+     "quote": "114 college interns from 21 different universities across the country joined 24 high school interns"
+    }
+   ],
+   "note": "Samsung Austin Semiconductor intern headcount only (page undated; describes summer 2026 classes). Same page: '22 of the 117 interns who completed the program returned'. No applications count found."
+  },
+  {
+   "rank": 51,
+   "company": "Zoox",
+   "speedyapply_listings": 3,
+   "in_our_job_data": true,
+   "figures": [],
+   "note": "no public data found (only third-party guide citing community-reported Levels.fyi return-offer rate; not recorded)"
+  },
+  {
+   "rank": 52,
+   "company": "Anduril",
+   "speedyapply_listings": 3,
+   "in_our_job_data": false,
+   "figures": [],
+   "note": "no public data found; only job-posting counts and self-reported interview pass rates on crowd sites (not opened/verified, not recorded)"
+  },
+  {
+   "rank": 53,
+   "company": "Arkansas Blue Cross",
+   "speedyapply_listings": 3,
+   "in_our_job_data": false,
+   "figures": [],
+   "note": "no public data found"
+  },
+  {
+   "rank": 54,
+   "company": "Auto-Owners Insurance",
+   "speedyapply_listings": 3,
+   "in_our_job_data": false,
+   "figures": [],
+   "note": "no public data found"
+  },
+  {
+   "rank": 55,
+   "company": "Bask",
+   "speedyapply_listings": 3,
+   "in_our_job_data": false,
+   "figures": [],
+   "note": "no public data found"
+  },
+  {
+   "rank": 56,
+   "company": "Berkley Insurance",
+   "speedyapply_listings": 3,
+   "in_our_job_data": false,
+   "figures": [],
+   "note": "no public data found"
+  },
+  {
+   "rank": 57,
+   "company": "GDIT",
+   "speedyapply_listings": 3,
+   "in_our_job_data": false,
+   "figures": [],
+   "note": "no public data found (2014 Dice article gives only open positions and headcount)"
+  },
+  {
+   "rank": 58,
+   "company": "IDEMIA",
+   "speedyapply_listings": 3,
+   "in_our_job_data": false,
+   "figures": [],
+   "note": "no public data found"
+  },
+  {
+   "rank": 59,
+   "company": "Intel",
+   "speedyapply_listings": 3,
+   "in_our_job_data": false,
+   "figures": [],
+   "note": "no public data found; third-party Extern guide claims 2,000+ interns/summer, not an Intel source (not recorded)"
+  },
+  {
+   "rank": 60,
+   "company": "Medpace",
+   "speedyapply_listings": 3,
+   "in_our_job_data": false,
+   "figures": [],
+   "note": "no public data found (only Revelio job-posting counts)"
+  },
+  {
+   "rank": 61,
+   "company": "NVIDIA",
+   "speedyapply_listings": 3,
+   "in_our_job_data": false,
+   "figures": [
+    {
+     "metric": "hires",
+     "value": "over 2,000",
+     "scope": "intern",
+     "year": "2026",
+     "source_quality": "official",
+     "url": "https://blogs.nvidia.com/blog/2026-interns/",
+     "quote": "over 2,000 interns from nearly 300 universities"
+    },
+    {
+     "metric": "applications",
+     "value": "7x year-over-year increase (no absolute count)",
+     "scope": "intern",
+     "year": "2024",
+     "source_quality": "press",
+     "url": "https://marketrealist.com/why-is-nvidia-one-of-the-most-desirable-tech-companies-to-work-for",
+     "quote": "the company received seven times as many internship applications in January 2024 compared to last year"
+    }
+   ],
+   "note": "No absolute application count published. 7x figure is Handshake data via WSJ, reported by Market Realist. FinalRound AI says 'There is no official figure' for acceptance rate; widely repeated 0.3% is a guess."
+  },
+  {
+   "rank": 62,
+   "company": "PTC",
+   "speedyapply_listings": 3,
+   "in_our_job_data": false,
+   "figures": [],
+   "note": "no public data found"
+  },
+  {
+   "rank": 63,
+   "company": "Qualcomm",
+   "speedyapply_listings": 3,
+   "in_our_job_data": false,
+   "figures": [
+    {
+     "metric": "hires",
+     "value": "400+",
+     "scope": "intern",
+     "year": "2010",
+     "source_quality": "official",
+     "url": "https://www.qualcomm.com/news/onq/2010/03/thinking-about-summer-internship",
+     "quote": "400+ interns who will be arriving to our U.S. locations in the coming months"
+    }
+   ],
+   "note": "Very old (2010) US intern headcount only; no application numbers found. Extern guide claims 800+ interns worldwide, unverified (not recorded)."
+  },
+  {
+   "rank": 64,
+   "company": "RAVE Aerospace",
+   "speedyapply_listings": 3,
+   "in_our_job_data": false,
+   "figures": [],
+   "note": "no public data found"
+  },
+  {
+   "rank": 65,
+   "company": "Salesforce",
+   "speedyapply_listings": 3,
+   "in_our_job_data": false,
+   "figures": [
+    {
+     "metric": "applications",
+     "value": "about 2 million per year",
+     "scope": "company",
+     "year": "2025",
+     "source_quality": "press",
+     "url": "https://diginomica.com/re-design-re-skill-re-deploy-chief-people-officer-nathalie-scardino-how-salesforce-eating-its-own",
+     "quote": "We receive about 2 million applications a year to join Salesforce"
+    }
+   ],
+   "note": "Quote from Chief People Officer Nathalie Scardino (on record) in Diginomica, May 5 2025. Older Business Insider (~2019) piece reportedly said 'over 1 million applications every year and interviews over 80,000 people ... hires only about 10,000' but the page could not be opened, so not recorded as verified. Salesforce also says 80% of eligible Futureforce interns convert to full-time."
+  },
+  {
+   "rank": 66,
+   "company": "SAS",
+   "speedyapply_listings": 3,
+   "in_our_job_data": false,
+   "figures": [],
+   "note": "no verified figure. Search surfaced an undated, unverifiable Great Place to Work profile snippet (~67,482 applications, 1,242 positions filled) via a dead wraltechwire link; could not open source, not recorded. SAS careers FAQ says only 'We receive thousands of applications annually'."
+  },
+  {
+   "rank": 67,
+   "company": "Tencent",
+   "speedyapply_listings": 3,
+   "in_our_job_data": false,
+   "figures": [
+    {
+     "metric": "hires",
+     "value": "10,000 (planned)",
+     "scope": "intern",
+     "year": "2025",
+     "source_quality": "press",
+     "url": "https://technode.com/2025/04/18/tencent-unveils-largest-ever-hiring-drive-adding-28000-internships-to-bolster-ai-talent/",
+     "quote": "In 2025 alone, the company will recruit 10,000 student interns, 60% of which will be in tech-focused positions."
+    }
+   ],
+   "note": "Planned intern recruitment, mostly China; no application or acceptance numbers found."
+  },
+  {
+   "rank": 68,
+   "company": "Element Biosciences",
+   "speedyapply_listings": 2,
+   "in_our_job_data": true,
+   "figures": [],
+   "note": "no public data found"
+  },
+  {
+   "rank": 69,
+   "company": "Gecko Robotics",
+   "speedyapply_listings": 2,
+   "in_our_job_data": true,
+   "figures": [
+    {
+     "metric": "applications",
+     "value": "more than 40,000",
+     "scope": "intern",
+     "year": "2024",
+     "source_quality": "press",
+     "url": "https://fortune.com/2025/02/27/gecko-robotics-accepts-1-percent-internship-applications-candidates-qualities/",
+     "quote": "It received more than 40,000 applications for 32 internship roles in 2024."
+    },
+    {
+     "metric": "acceptance_rate",
+     "value": "0.08%",
+     "scope": "intern",
+     "year": "2024",
+     "source_quality": "press",
+     "url": "https://fortune.com/2025/02/27/gecko-robotics-accepts-1-percent-internship-applications-candidates-qualities/",
+     "quote": "That's a hire rate of 0.08%, or one person for every 1,254 applicants."
+    }
+   ],
+   "note": "Fortune (Feb 27 2025); rate is Fortune's computation from 40,000 apps / 32 roles. Same stat repeated by Yahoo/AOL/Zero G Talent (not double-counted)."
+  },
+  {
+   "rank": 70,
+   "company": "Notion",
+   "speedyapply_listings": 2,
+   "in_our_job_data": true,
+   "figures": [],
+   "note": "no public data found"
+  },
+  {
+   "rank": 71,
+   "company": "Ramp",
+   "speedyapply_listings": 2,
+   "in_our_job_data": true,
+   "figures": [],
+   "note": "no public data found"
+  },
+  {
+   "rank": 72,
+   "company": "REGENT",
+   "speedyapply_listings": 2,
+   "in_our_job_data": true,
+   "figures": [],
+   "note": "no public data found"
+  },
+  {
+   "rank": 73,
+   "company": "Rescale",
+   "speedyapply_listings": 2,
+   "in_our_job_data": true,
+   "figures": [],
+   "note": "no public data found"
+  },
+  {
+   "rank": 74,
+   "company": "Rhoda ai",
+   "speedyapply_listings": 2,
+   "in_our_job_data": true,
+   "figures": [],
+   "note": "no public data found"
+  },
+  {
+   "rank": 75,
+   "company": "SharkNinja",
+   "speedyapply_listings": 2,
+   "in_our_job_data": true,
+   "figures": [
+    {
+     "metric": "hires",
+     "value": "more than 300 per year",
+     "scope": "intern",
+     "year": "unknown",
+     "source_quality": "official",
+     "url": "https://careers.sharkninja.com/earlytalent",
+     "quote": "more than 300 interns and co-ops each year lead real projects"
+    }
+   ],
+   "note": "Intern/co-op headcount only; no application numbers."
+  },
+  {
+   "rank": 76,
+   "company": "ShopBack",
+   "speedyapply_listings": 2,
+   "in_our_job_data": true,
+   "figures": [],
+   "note": "no public data found"
+  },
+  {
+   "rank": 77,
+   "company": "SingleStore",
+   "speedyapply_listings": 2,
+   "in_our_job_data": true,
+   "figures": [],
+   "note": "no public data found"
+  },
+  {
+   "rank": 78,
+   "company": "Stripe",
+   "speedyapply_listings": 2,
+   "in_our_job_data": true,
+   "figures": [
+    {
+     "metric": "applications",
+     "value": "20,000 to 30,000",
+     "scope": "intern",
+     "year": "unknown",
+     "source_quality": "unsourced",
+     "url": "https://www.extern.com/post/stripe-internship-guide",
+     "quote": "Stripe receives 20,000 to 30,000 applications for roughly 100 to 150 engineering intern spots"
+    },
+    {
+     "metric": "acceptance_rate",
+     "value": "below 2%",
+     "scope": "intern",
+     "year": "unknown",
+     "source_quality": "unsourced",
+     "url": "https://www.extern.com/post/stripe-internship-guide",
+     "quote": "below 2%"
+    }
+   ],
+   "note": "Only third-party estimates with no cited source (Extern career guide). Stripe's own careers pages say only that the program is 'competitive' and gives no numbers."
+  },
+  {
+   "rank": 79,
+   "company": "Talos",
+   "speedyapply_listings": 2,
+   "in_our_job_data": true,
+   "figures": [],
+   "note": "no public data found"
+  },
+  {
+   "rank": 80,
+   "company": "The Exploration Company",
+   "speedyapply_listings": 2,
+   "in_our_job_data": true,
+   "figures": [],
+   "note": "no public data found (small European space startup, about 130 employees per trade press)"
+  },
+  {
+   "rank": 81,
+   "company": "Twitch",
+   "speedyapply_listings": 2,
+   "in_our_job_data": true,
+   "figures": [],
+   "note": "no public data found; only an anecdotal 2020 Reddit comment describing a small intern class"
+  },
+  {
+   "rank": 82,
+   "company": "Amentum",
+   "speedyapply_listings": 2,
+   "in_our_job_data": false,
+   "figures": [],
+   "note": "no public data found"
+  },
+  {
+   "rank": 83,
+   "company": "Analog Devices",
+   "speedyapply_listings": 2,
+   "in_our_job_data": false,
+   "figures": [],
+   "note": "A search snippet attributed to ADI's official careers page says 'Analog Devices hires over 500 interns around the globe and converts over 60% of interns to full-time'. analog.com timed out on three fetch attempts, so the quote could not be verified and is not recorded as a figure. No applications figure found."
+  },
+  {
+   "rank": 84,
+   "company": "Badger Meter",
+   "speedyapply_listings": 2,
+   "in_our_job_data": false,
+   "figures": [],
+   "note": "no public data found"
+  },
+  {
+   "rank": 85,
+   "company": "Baxter",
+   "speedyapply_listings": 2,
+   "in_our_job_data": false,
+   "figures": [],
+   "note": "no public data found"
+  },
+  {
+   "rank": 86,
+   "company": "Booz Allen",
+   "speedyapply_listings": 2,
+   "in_our_job_data": false,
+   "figures": [
+    {
+     "metric": "applications",
+     "value": "40,000 to 50,000 per month",
+     "scope": "company",
+     "year": "2023",
+     "source_quality": "press",
+     "url": "https://fortune.com/education/articles/booz-allen-is-still-betting-big-on-tech-talent-despite-layoffs-in-the-industry",
+     "quote": "the company sees between 40,000 to 50,000 applications per month for open positions"
+    }
+   ],
+   "note": "Fortune, Feb 14 2023: applications company-wide, with more than 1,000 open positions at the time. A third-party site (hackingthecaseinterview) estimates a 5-10% acceptance rate; it was not opened and is not recorded."
+  },
+  {
+   "rank": 87,
+   "company": "Bosch",
+   "speedyapply_listings": 2,
+   "in_our_job_data": false,
+   "figures": [
+    {
+     "metric": "applications",
+     "value": "about 100 applicants per trainee position",
+     "scope": "company",
+     "year": "2016",
+     "source_quality": "press",
+     "url": "https://www.autocarpro.in/news-international/bosch-hire-280-junior-managers-globally-2016-10573",
+     "quote": "in Germany alone, there are some 100 applicants for each single trainee position each year."
+    }
+   ],
+   "note": "This covers the Germany junior-manager trainee program, not US interns, and it is the article's own narration with no named speaker. A recruiting-vendor testimonial claiming 'Bosch receives about 220,000 online applications every year' in Germany appeared in search results, but the page failed to load (DNS error), so it is not recorded."
+  },
+  {
+   "rank": 88,
+   "company": "Brunswick",
+   "speedyapply_listings": 2,
+   "in_our_job_data": false,
+   "figures": [],
+   "note": "no public data found"
+  },
+  {
+   "rank": 89,
+   "company": "Cadence",
+   "speedyapply_listings": 2,
+   "in_our_job_data": false,
+   "figures": [],
+   "note": "no public data found"
+  },
+  {
+   "rank": 90,
+   "company": "Cambridge Investment Research",
+   "speedyapply_listings": 2,
+   "in_our_job_data": false,
+   "figures": [],
+   "note": "no public data found"
+  },
+  {
+   "rank": 91,
+   "company": "Carnegie Mellon University",
+   "speedyapply_listings": 2,
+   "in_our_job_data": false,
+   "figures": [],
+   "note": "no public data found on application volume. CMU job pages mention only 'the volume of applications received'. An HR annual report figure of 2,433 referrals and 145 hires appeared in search, but the fetched page did not contain it."
+  },
+  {
+   "rank": 92,
+   "company": "Chatham Financial",
+   "speedyapply_listings": 2,
+   "in_our_job_data": false,
+   "figures": [],
+   "note": "no public data found"
+  },
+  {
+   "rank": 93,
+   "company": "Cirrus Logic",
+   "speedyapply_listings": 2,
+   "in_our_job_data": false,
+   "figures": [],
+   "note": "no public data found"
+  },
+  {
+   "rank": 94,
+   "company": "Crane Co.",
+   "speedyapply_listings": 2,
+   "in_our_job_data": false,
+   "figures": [],
+   "note": "no public data found"
+  },
+  {
+   "rank": 95,
+   "company": "CVS Health",
+   "speedyapply_listings": 2,
+   "in_our_job_data": false,
+   "figures": [
+    {
+     "metric": "applications",
+     "value": "approximately 50,000",
+     "scope": "intern",
+     "year": "2026",
+     "source_quality": "official",
+     "url": "https://research.cec.sc.edu/files/cyberinfra/files/documents/cvs-health-summary-4.20.2026.pdf",
+     "quote": "approximately 50,000 applications are received for about 300 corporate internship roles annually"
+    },
+    {
+     "metric": "hires",
+     "value": "about 300 corporate internship roles",
+     "scope": "intern",
+     "year": "2026",
+     "source_quality": "official",
+     "url": "https://research.cec.sc.edu/files/cyberinfra/files/documents/cvs-health-summary-4.20.2026.pdf",
+     "quote": "approximately 50,000 applications are received for about 300 corporate internship roles annually"
+    }
+   ],
+   "note": "From a University of South Carolina summary (Apr 20 2026) of a presentation by CVS Health recruiters. These are company representatives' statements, but as summarized by a third party. The implied rate is about 0.6% (300/50,000). Covers corporate internships, including tech, not retail or pharmacy."
+  },
+  {
+   "rank": 96,
+   "company": "Dairyland Power Cooperative",
+   "speedyapply_listings": 2,
+   "in_our_job_data": false,
+   "figures": [],
+   "note": "no public data found"
+  },
+  {
+   "rank": 97,
+   "company": "Danaher",
+   "speedyapply_listings": 2,
+   "in_our_job_data": false,
+   "figures": [],
+   "note": "no public data found"
+  },
+  {
+   "rank": 98,
+   "company": "DoorDash",
+   "speedyapply_listings": 2,
+   "in_our_job_data": false,
+   "figures": [
+    {
+     "metric": "applications",
+     "value": "10,000-15,000+",
+     "scope": "intern",
+     "year": "unknown",
+     "source_quality": "unsourced",
+     "url": "https://www.extern.com/post/doordash-internship-guide",
+     "quote": "roughly 200–300 spots drawn from 10,000–15,000+ applications"
+    },
+    {
+     "metric": "acceptance_rate",
+     "value": "1-3%",
+     "scope": "intern",
+     "year": "unknown",
+     "source_quality": "unsourced",
+     "url": "https://www.extern.com/post/doordash-internship-guide",
+     "quote": "DoorDash's SWE internship acceptance rate is estimated at 1–3%"
+    }
+   ],
+   "note": "Third-party estimates (Extern guide). The rate links to Exponent's blog; the application count has no cited source. Vault lists 51-100 interns, which conflicts with the 200-300 spots."
+  },
+  {
+   "rank": 99,
+   "company": "DraftKings",
+   "speedyapply_listings": 2,
+   "in_our_job_data": false,
+   "figures": [],
+   "note": "no public data found; Vault lists 51-100 interns and a 2020 DraftKings engineering blog mentions 24 interns in that remote year, but no application data"
+  },
+  {
+   "rank": 100,
+   "company": "Enterprise",
+   "speedyapply_listings": 2,
+   "in_our_job_data": false,
+   "figures": [
+    {
+     "metric": "hires",
+     "value": "nearly 10,000 college graduates and more than 2,000 interns",
+     "scope": "company",
+     "year": "2017",
+     "source_quality": "official",
+     "url": "https://prnewswire.com/news-releases/worlds-largest-car-rental-company-to-hire-10000-college-graduates-2000-interns-across-seven-countries-300376208.html",
+     "quote": "announced plans to hire nearly 10,000 college graduates into its Management Training Program and more than 2,000 interns"
+    }
+   ],
+   "note": "Enterprise Holdings press release, Dec 12 2016, covering 2017 hiring plans worldwide. These are planned hires; no applications figure was published, so no rate can be computed. The roles are mostly management trainees, not tech."
+  }
+ ]
+}

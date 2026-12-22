@@ -23,11 +23,16 @@ from resume_parser import load_skills
 CONFIG = {
     "ranking": {"bm25": 0.3, "embedding": 0.4, "skills": 0.3},
     "calibration": {"bm25_full": 0.15, "cosine_low": 0.20, "cosine_high": 0.70},
-    "interview": {"degree": 0.25, "grad_fit": 0.15, "required_skills": 0.35,
-                  "freshness": 0.15, "openings": 0.10, "degree_preferred_penalty": 0.6,
+    "interview": {"company": 0.35, "required_skills": 0.25, "degree": 0.15,
+                  "grad_fit": 0.10, "freshness": 0.10, "openings": 0.05,
+                  "degree_preferred_penalty": 0.6,
                   "grad_unstated": 0.85, "fresh_days": 14, "stale_days": 90,
                   "stale_floor": 0.7, "freshness_unknown": 0.85, "openings_single": 0.9,
                   "openings_full": 4, "new_posting_days": 3, "new_posting_boost": 1.10},
+    # Synthetic ratings for the tests; "Acme" (every make_job company) stays unlisted.
+    "selectivity": {"very_hard": 0.4, "hard": 0.6, "moderate": 0.8, "unlisted": 0.9,
+                    "companies": {"Big Co": "very_hard", "Mid Co.": "moderate"},
+                    "sources": {"Big Co": "https://example.com/big-co-figures"}},
 }
 
 
@@ -597,13 +602,14 @@ def test_group_duplicates_counts_openings_across_merged_rows():
 
 # accessibility
 
-def test_accessibility_all_perfect_is_one(skills):
+def test_accessibility_perfect_posting_at_unlisted_company(skills):
+    # Every posting signal is 1.0; only the company signal (unlisted, 0.9) is below 1.
     job = dict(make_job(title="Intern (Grad Year: Spring 2028)", description="Python."),
                posted_at=days_ago(1))
     result = {"job": job, "openings": 4}
     resume = {"skills": ["python"], "grad_year": 2028, "degree": "bachelors"}
     access, missing = matching.accessibility(result, resume, CONFIG, skills, NOW)
-    assert access == pytest.approx(1.0)
+    assert access == pytest.approx(0.35 * 0.9 + 0.65)
     assert missing == []
 
 
@@ -613,10 +619,44 @@ def test_accessibility_is_weighted_average(skills):
     result = {"job": job, "openings": 1}
     resume = {"skills": ["python"], "grad_year": 2027, "degree": "bachelors"}
     access, missing = matching.accessibility(result, resume, CONFIG, skills, NOW)
-    expected = 0.25 * 0.6 + 0.15 * 0.85 + 0.35 * 0.5 + 0.15 * 0.85 + 0.10 * 0.9
+    expected = 0.35 * 0.9 + 0.15 * 0.6 + 0.10 * 0.85 + 0.25 * 0.5 + 0.10 * 0.85 + 0.05 * 0.9
     assert access == pytest.approx(expected)
     assert 0.0 <= access <= 1.0
     assert missing == ["kubernetes"]
+
+
+# Company difficulty (synthetic ratings from CONFIG["selectivity"])
+
+@pytest.mark.parametrize("company, expected", [
+    ("Big Co", (0.4, "very_hard", True)),
+    ("big co", (0.4, "very_hard", True)),       # case is ignored
+    ("BigCo", (0.4, "very_hard", True)),        # so are spaces...
+    ("Mid Co", (0.8, "moderate", False)),       # ...and punctuation; not in sources
+    ("Acme", (0.9, None, False)),               # unlisted
+    (None, (0.9, None, False)),
+])
+def test_company_signal(company, expected):
+    assert matching.company_signal(company, CONFIG) == expected
+
+
+def test_unlisted_is_easier_than_every_tier():
+    tiers = CONFIG["selectivity"]
+    assert all(tiers["unlisted"] > tiers[t] for t in matching.COMPANY_TIERS)
+
+
+def test_unknown_tier_in_config_raises():
+    typo = dict(CONFIG, selectivity=dict(CONFIG["selectivity"], companies={"Big Co": "very hard"}))
+    with pytest.raises(ValueError, match="very hard"):
+        matching.company_signal("Acme", typo)  # fails even for a company that isn't listed
+
+
+def test_hard_company_lowers_accessibility(skills):
+    resume = {"skills": ["python"], "grad_year": 2028, "degree": "bachelors"}
+    job = dict(make_job(description="Python."), posted_at=days_ago(1))
+    unlisted, _ = matching.accessibility({"job": job}, resume, CONFIG, skills, NOW)
+    hard, _ = matching.accessibility({"job": dict(job, company="Big Co")}, resume, CONFIG,
+                                     skills, NOW)
+    assert hard == pytest.approx(unlisted - 0.35 * (0.9 - 0.4))
 
 
 # rank(sort_by="interview")
@@ -655,9 +695,16 @@ def test_interview_sort_is_by_index(fake_model, conn, skills):
 UNBOOSTED_FRESH_JOB = dict(FRESH_JOB, posted_at=days_ago(7))
 
 
+# Both jobs are at the same (unlisted) company, so company difficulty can't separate them.
+# With company weighing 0.35 the posting signals only move a job a few points, so this test
+# switches the company weight off (accessibility divides by the weight sum) to check the
+# posting signals on their own.
+POSTING_ONLY = dict(CONFIG, interview=dict(INTERVIEW, company=0.0))
+
+
 def test_stale_job_missing_required_skill_drops_below_fresh_job(fake_model, conn, skills):
     insert_jobs(conn, [STALE_JOB, UNBOOSTED_FRESH_JOB, UNRELATED_JOB, *FILLER_JOBS])
-    by_match = matching.rank(RESUME, {}, conn, CONFIG, skills, sort_by="match", now=NOW)
+    by_match = matching.rank(RESUME, {}, conn, POSTING_ONLY, skills, sort_by="match", now=NOW)
     stale = next(r for r in by_match if r["job"]["id"] == STALE_JOB["id"])
     fresh = next(r for r in by_match if r["job"]["id"] == UNBOOSTED_FRESH_JOB["id"])
     assert not stale["is_new"] and not fresh["is_new"]  # no boost on either side
@@ -665,7 +712,8 @@ def test_stale_job_missing_required_skill_drops_below_fresh_job(fake_model, conn
     assert stale["missing_required"] == ["kubernetes"] and fresh["missing_required"] == []
     assert stale["interview_index"] < fresh["interview_index"]  # ...but the worse bet
 
-    by_interview = matching.rank(RESUME, {}, conn, CONFIG, skills, sort_by="interview", now=NOW)
+    by_interview = matching.rank(RESUME, {}, conn, POSTING_ONLY, skills, sort_by="interview",
+                                 now=NOW)
     ids = [r["job"]["id"] for r in by_interview]
     assert ids.index(UNBOOSTED_FRESH_JOB["id"]) < ids.index(STALE_JOB["id"])
 
@@ -892,3 +940,148 @@ def test_rank_default_top_n_is_20_and_none_returns_all(fake_model, conn, skills)
     insert_jobs(conn, jobs)
     assert len(matching.rank(RESUME, {}, conn, CONFIG, skills)) == 20
     assert len(matching.rank(RESUME, {}, conn, CONFIG, skills, top_n=None)) == 25
+
+
+# --- Company difficulty: more edge cases --------------------------------------
+
+def test_normalize_company_ignores_case_spaces_and_punctuation():
+    names = ["CVS Health", "cvs-health", " CVS  HEALTH. "]
+    assert {matching.normalize_company(n) for n in names} == {"cvshealth"}
+
+
+def test_normalize_company_keeps_different_companies_apart():
+    assert matching.normalize_company("CVS Health") != matching.normalize_company("CVS")
+
+
+def test_company_tiers_error_names_company_and_tier():
+    with pytest.raises(ValueError) as error:
+        matching.company_tiers({"companies": {"Big Co": "impossible"}})
+    assert "Big Co" in str(error.value) and "impossible" in str(error.value)
+
+
+@pytest.mark.parametrize("selectivity", [{}, {"companies": {}}])
+def test_company_tiers_without_companies_is_empty(selectivity):
+    assert matching.company_tiers(selectivity) == {}
+
+
+def test_missing_companies_section_makes_everyone_unlisted():
+    config = dict(CONFIG, selectivity={"very_hard": 0.4, "hard": 0.6, "moderate": 0.8,
+                                       "unlisted": 0.9})
+    assert matching.company_signal("Big Co", config) == (0.9, None, False)
+
+
+# rank() with companies: the same posting text at a listed and an unlisted company.
+SAME_TEXT = "Build APIs in Python. Store data in PostgreSQL. Deploy with Docker."
+BIG_CO_JOB = dict(make_job(job_id="greenhouse:bigco:1", description=SAME_TEXT),
+                  company="Big Co")
+MID_CO_JOB = dict(make_job(job_id="greenhouse:midco:1", description=SAME_TEXT),
+                  company="Mid Co.")
+ACME_JOB = make_job(job_id="greenhouse:acme:1", description=SAME_TEXT)
+
+
+def company_rank(conn, config=CONFIG, sort_by="interview"):
+    """{company: result} for the three same-text jobs (the filler jobs are Acme too, so
+    they are picked out by job id)."""
+    insert_jobs(conn, [BIG_CO_JOB, MID_CO_JOB, ACME_JOB, UNRELATED_JOB, *FILLER_JOBS])
+    results = matching.rank(RESUME, {}, conn, config, skills=load_skills(), sort_by=sort_by,
+                            now=NOW)
+    ids = {job["id"]: job["company"] for job in (BIG_CO_JOB, MID_CO_JOB, ACME_JOB)}
+    return {ids[r["job"]["id"]]: r for r in results if r["job"]["id"] in ids}
+
+
+def test_very_hard_company_gets_lower_interview_index(fake_model, conn):
+    by_company = company_rank(conn)
+    assert by_company["Big Co"]["interview_index"] < by_company["Acme"]["interview_index"]
+
+
+def test_rank_sets_company_tier_and_sourced(fake_model, conn):
+    by_company = company_rank(conn)
+    tiers = {name: (r["company_tier"], r["company_tier_sourced"])
+             for name, r in by_company.items()}
+    assert tiers == {"Big Co": ("very_hard", True), "Mid Co.": ("moderate", False),
+                     "Acme": (None, False)}
+
+
+def test_rank_raises_on_tier_typo_even_without_jobs_from_that_company(fake_model, conn):
+    typo = dict(CONFIG, selectivity=dict(CONFIG["selectivity"],
+                                         companies={"Nobody Inc": "very hard"}))
+    insert_jobs(conn, [ACME_JOB])
+    with pytest.raises(ValueError, match="Nobody Inc"):
+        matching.rank(RESUME, {}, conn, typo, load_skills(), sort_by="interview", now=NOW)
+
+
+def test_company_tier_does_not_change_match_score(fake_model, conn):
+    by_company = company_rank(conn, sort_by="match")
+    assert by_company["Big Co"]["score"] == by_company["Acme"]["score"]
+    assert by_company["Mid Co."]["score"] == by_company["Acme"]["score"]
+
+
+# --- The real config.toml (read from disk; robust to more ratings being added) ----
+
+def real_config():
+    import tomllib
+    from pathlib import Path
+    with open(Path(__file__).resolve().parent.parent / "config.toml", "rb") as f:
+        return tomllib.load(f)
+
+
+INTERVIEW_SIGNALS = ("company", "required_skills", "degree", "grad_fit", "freshness",
+                     "openings")
+
+
+def test_real_interview_weights_sum_to_one():
+    weights = real_config()["interview"]
+    assert abs(sum(weights[s] for s in INTERVIEW_SIGNALS) - 1.0) < 1e-9
+
+
+def test_real_company_weight_is_largest():
+    weights = real_config()["interview"]
+    assert all(weights["company"] > weights[s] for s in INTERVIEW_SIGNALS if s != "company")
+
+
+def test_real_tier_values_are_ordered():
+    s = real_config()["selectivity"]
+    assert s["unlisted"] > s["moderate"] > s["hard"] > s["very_hard"]
+
+
+def test_real_companies_all_have_valid_tiers():
+    selectivity = real_config()["selectivity"]
+    assert all(tier in matching.COMPANY_TIERS for tier in selectivity["companies"].values())
+    matching.company_tiers(selectivity)  # and the app's own check agrees
+
+
+def test_real_sourced_companies_are_rated():
+    selectivity = real_config()["selectivity"]
+    rated = {matching.normalize_company(n) for n in selectivity["companies"]}
+    for name in selectivity.get("sources", {}):
+        assert matching.normalize_company(name) in rated, name
+
+
+# --- docs/company_selectivity_research.json ------------------------------------
+
+def research():
+    import json
+    from pathlib import Path
+    path = Path(__file__).resolve().parent.parent / "docs" / "company_selectivity_research.json"
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def test_research_has_method_and_100_companies():
+    data = research()
+    assert data["method"]
+    assert len(data["companies"]) == 100
+
+
+def test_research_figures_have_url_quote_and_quality():
+    for company in research()["companies"]:
+        for figure in company["figures"]:
+            assert figure["url"] and figure["quote"], company["company"]
+            assert figure["source_quality"] in {"official", "press", "unsourced"}
+
+
+def test_sourced_config_companies_have_credible_research():
+    by_name = {matching.normalize_company(c["company"]): c for c in research()["companies"]}
+    for name in real_config()["selectivity"].get("sources", {}):
+        company = by_name.get(matching.normalize_company(name))
+        assert company is not None, name
+        assert any(f["source_quality"] in {"official", "press"} for f in company["figures"]), name

@@ -56,18 +56,22 @@ cosine_low = 0.20
 cosine_high = 0.70
 
 # Interview chance index = min(100, round(match score * accessibility * new-posting boost)).
-# Accessibility (0-1) is a
-# weighted average of five signals read from the posting and the resume only (no company
-# rankings or outside data). It is an ESTIMATE FROM POSTING SIGNALS, NOT A PROBABILITY.
-# Every number below is a JUDGMENT CALL, not fitted to interview outcomes (we have none).
+# Accessibility (0-1) is a weighted average of six signals: five read from the posting and
+# the resume, plus company difficulty from [selectivity] below. It is an ESTIMATE, NOT A
+# PROBABILITY. Every number below is a JUDGMENT CALL, not fitted to interview outcomes (we
+# have none).
 [interview]
-# How much each signal counts in accessibility. Must add up to 1.0. Required skills count
-# most because a missing must-have is the clearest reason a screener says no.
-degree = 0.25
-grad_fit = 0.15
-required_skills = 0.35
-freshness = 0.15
-openings = 0.10
+# How much each signal counts in accessibility. Must add up to 1.0. Company difficulty counts
+# most: at a company that gets tens of thousands of applications for a few hundred seats,
+# a good fit still rarely means an interview. Required skills come next, because a missing
+# must-have is the clearest reason a screener says no. Posting age and number of locations
+# are weak hints, so they count least.
+company = 0.35
+required_skills = 0.25
+degree = 0.15
+grad_fit = 0.10
+freshness = 0.10
+openings = 0.05
 # degree: value when the posting prefers a higher degree than the student's (clear
 # higher-degree requirements are filtered out instead).
 degree_preferred_penalty = 0.6
@@ -89,3 +93,31 @@ openings_full = 4
 # calls. Applied to the interview chance index only; the match score is pure resume fit.
 new_posting_days = 3
 new_posting_boost = 1.10
+
+# Company difficulty: how hard it is to get an interview at a company. These ratings are the
+# OWNER'S JUDGMENT, not measurements. Only the entries that also appear in
+# [selectivity.sources] are backed by published figures (see
+# docs/company_selectivity_research.json: of the 100 companies most often listed in the
+# SpeedyApply internship list, only 2 had credible published internship selectivity figures).
+# Each tier is the value of the `company` signal in accessibility. A company not listed in
+# [selectivity.companies] gets `unlisted`, which is deliberately a little easier than any
+# listed tier: the curated list is meant for the most competitive companies.
+[selectivity]
+very_hard = 0.4
+hard = 0.6
+moderate = 0.8
+unlisted = 0.9
+
+# Company display name -> "very_hard" | "hard" | "moderate". Names are matched ignoring case,
+# spaces and punctuation ("CVS Health" = "cvs health" = "CVSHealth"). An unknown tier name
+# stops the app with an error, so a typo can't silently count as unlisted.
+[selectivity.companies]
+"Gecko Robotics" = "very_hard"  # 40,000+ applications for 32 internship roles in 2024 (0.08%)
+"CVS Health" = "very_hard"  # ~50,000 applications for ~300 corporate internships (~0.6%)
+# Add your own ratings like this (and leave them out of [selectivity.sources]):
+# "Stripe" = "hard"  # my judgment
+
+# Where a rating's figures come from. A company listed here is shown as "(sourced)".
+[selectivity.sources]
+"Gecko Robotics" = "https://fortune.com/2025/02/27/gecko-robotics-accepts-1-percent-internship-applications-candidates-qualities/"
+"CVS Health" = "https://research.cec.sc.edu/files/cyberinfra/files/documents/cvs-health-summary-4.20.2026.pdf"

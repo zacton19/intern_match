@@ -10,10 +10,10 @@ Three parts:
      skills    - share of the job's listed skills that the resume has
    Each signal is mapped to 0-1 with FIXED anchors from config.toml [calibration], never
    rescaled per search, so a weak resume really does get low scores.
-3. accessibility turns posting signals (degree, grad year, required skills, posting age,
-   openings) into a 0-1 factor; interview_index = match score * accessibility, times a
-   small boost for postings under 3 days old (capped at 100). It is an estimate from
-   posting signals, not a probability.
+3. accessibility turns company difficulty (the owner's ratings in config.toml) and
+   posting signals (degree, grad year, required skills, posting age, openings) into a 0-1
+   factor; interview_index = match score * accessibility, times a small boost for postings
+   under 3 days old (capped at 100). It is an estimate, not a probability.
 rank() runs score_jobs over ALL open jobs first and filters afterwards, so a job's score
 never depends on the filter settings.
 """
@@ -446,9 +446,10 @@ def group_duplicates(results):
 # --- Interview chance index -------------------------------------------------
 # interview_index = min(100, round(match score * accessibility * boost)), where boost is
 # new_posting_boost for a posting under new_posting_days old, else 1. Accessibility (0-1) asks "if this
-# job fits you, is anything in the posting likely to stop you getting an interview?",
-# using only the posting and the resume. It is an estimate, not a probability: we have no
-# interview outcomes to fit it to, so the weights in config.toml [interview] are judgment calls.
+# job fits you, how likely is something to stop you getting an interview?", using the
+# posting, the resume and how hard the company is to get into (config.toml [selectivity]).
+# It is an estimate, not a probability: we have no interview outcomes to fit it to, so the
+# weights in config.toml [interview] are judgment calls.
 
 # A short heading line that starts the nice-to-have part of a posting ("Preferred
 # qualifications", "Bonus Points", "NICE TO HAVES:"), or a line that opens with such a label
@@ -535,10 +536,51 @@ def openings_signal(openings, config):
     return low + (1.0 - low) * (max(openings, 1) - 1) / (full - 1)
 
 
+# The tier names allowed in config.toml [selectivity.companies].
+COMPANY_TIERS = ("very_hard", "hard", "moderate")
+
+
+def normalize_company(name):
+    """Lower-case letters and digits only, so "CVS Health", "cvs health" and "CVS-Health"
+    are the same company."""
+    return re.sub(r"[^a-z0-9]", "", (name or "").lower())
+
+
+def company_tiers(selectivity):
+    """{normalised company name: tier} from [selectivity.companies].
+
+    Every entry is checked, not just the one being looked up, so a typo such as
+    "very hard" stops the app with a clear error instead of quietly counting as unlisted.
+    """
+    tiers = {}
+    for name, tier in selectivity.get("companies", {}).items():
+        if tier not in COMPANY_TIERS:
+            raise ValueError(f'config.toml [selectivity.companies]: "{name}" has tier '
+                             f'"{tier}"; use one of {", ".join(COMPANY_TIERS)}')
+        tiers[normalize_company(name)] = tier
+    return tiers
+
+
+def company_signal(company, config):
+    """(value, tier or None, sourced) for how hard the company is to get an interview at.
+
+    The tiers are the owner's judgment. "sourced" is True only when [selectivity.sources]
+    names a published figure behind the rating. A company that isn't listed gets
+    `unlisted`, which is set slightly easier than any listed tier on purpose.
+    """
+    selectivity = config["selectivity"]
+    key = normalize_company(company)
+    tier = company_tiers(selectivity).get(key)
+    if tier is None:
+        return selectivity["unlisted"], None, False
+    sources = {normalize_company(name) for name in selectivity.get("sources", {})}
+    return selectivity[tier], tier, key in sources
+
+
 def accessibility(result, resume, config, skills, now=None):
     """(accessibility 0-1, missing required skills) for one ranked result.
 
-    A weighted average of the five signals above, weights from config.toml [interview].
+    A weighted average of the six signals above, weights from config.toml [interview].
     `now` can be passed in so tests don't depend on today's date.
     """
     settings = config["interview"]
@@ -546,6 +588,7 @@ def accessibility(result, resume, config, skills, now=None):
     job = result["job"]
     required, missing_required = required_skills_signal(job, resume.get("skills", []), skills)
     signals = {
+        "company": company_signal(job["company"], config)[0],
         "degree": degree_signal(job, resume.get("degree"), settings),
         "grad_fit": grad_fit_signal(job, resume.get("grad_year"), settings),
         "required_skills": required,
@@ -567,6 +610,7 @@ def rank(resume, prefs, conn, config, skills, top_n=20, method="combined", sort_
     The interview index comes after grouping, so "openings" sees every city of a posting.
     top_n=None returns every job that passed the filters (list[:None] is the whole list).
     """
+    company_tiers(config["selectivity"])  # fail on a config typo even if no job is affected
     jobs = open_jobs(conn)
     results = score_jobs(resume, jobs, conn, config, skills)
     labels = {job["id"]: job_labels for job, job_labels in filter_jobs(jobs, resume, prefs)}
@@ -581,6 +625,9 @@ def rank(resume, prefs, conn, config, skills, top_n=20, method="combined", sort_
         result["accessibility"] = access
         result["interview_index"] = min(100, round(result["score"] * access * boost))
         result["missing_required"] = missing_required
+        # For the results page: "company difficulty: very hard (sourced)".
+        _, result["company_tier"], result["company_tier_sourced"] = company_signal(
+            result["job"]["company"], config)
     if sort_by == "interview":
         # sorted() is stable, so equal indexes stay in best-match order.
         grouped = sorted(grouped, key=lambda r: r["interview_index"], reverse=True)

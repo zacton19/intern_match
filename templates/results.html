@@ -4,7 +4,7 @@
 <h2>Your top internship{{ "" if matches | length == 1 else "s" }}</h2>
 <p class="muted">Showing <span id="shown">{{ [page_size, matches | length] | min }}</span> of {{ matches | length }}</p>
 {% if sort_by == "interview" %}
-<p class="muted">Interview chance is an estimate from posting signals (degree, grad year, required skills, posting age, openings, a boost for postings under {{ new_days }} days old), not a probability.</p>
+<p class="muted">Interview chance is an estimate, not a probability: company difficulty from your ratings in config.toml, plus posting signals (degree, grad year, required skills, posting age, openings, a boost for postings under {{ new_days }} days old).</p>
 {% endif %}
 <ol class="results">
   {% for m in matches %}
@@ -38,6 +38,9 @@
       · Missing: {{ m.missing_skills | join(", ") or "none" }}
       {% endif %}
       {% if m.is_new %} · new posting{% endif %}
+      {% if sort_by == "interview" and m.company_tier %}
+      · company difficulty: {{ m.company_tier | replace("_", " ") }} ({{ "sourced" if m.company_tier_sourced else "your rating" }})
+      {% endif %}
       {% for label in m.labels %} · {{ label }}{% endfor %}
     </p>
   </li>

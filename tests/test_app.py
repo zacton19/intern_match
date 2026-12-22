@@ -482,3 +482,52 @@ def test_page_size_comes_from_app_setting(many_html, monkeypatch):
     assert [hidden for hidden, _ in rows] == [False] * 3 + [True] * (TOTAL_MANY - 3)
     assert f'Showing <span id="shown">3</span> of {TOTAL_MANY}' in html
     assert "const pageSize = 3;" in html
+
+
+# --- Company difficulty -----------------------------------------------------
+# Synthetic companies and ratings, patched into the app's config for these tests only.
+
+TEST_SELECTIVITY = {"very_hard": 0.4, "hard": 0.6, "moderate": 0.8, "unlisted": 0.9,
+                    "companies": {"Sourced Co": "very_hard", "Rated Co": "hard"},
+                    "sources": {"Sourced Co": "https://example.com/sourced-co-figures"}}
+COMPANY_JOBS = [
+    dict(make_job("greenhouse:sourced:1", "Sourced Intern", "Python and SQL APIs."),
+         company="Sourced Co", external_id="s1"),
+    dict(make_job("greenhouse:rated:1", "Rated Intern", "Python and SQL APIs."),
+         company="Rated Co", external_id="r1"),
+]
+
+
+@pytest.fixture
+def company_html(client, db_path, monkeypatch):
+    monkeypatch.setitem(app_module.CONFIG, "selectivity", TEST_SELECTIVITY)
+    insert_jobs(db_path, COMPANY_JOBS)
+
+    def get(sort_by):
+        return client.post("/results", data=results_form(sort_by=sort_by)).get_data(as_text=True)
+    return get
+
+
+def test_interview_mode_shows_sourced_company_difficulty(company_html):
+    line = details_line(company_html("interview"), "Sourced Intern")
+    assert "company difficulty: very hard (sourced)" in line
+
+
+def test_interview_mode_shows_your_rating_for_unsourced_company(company_html):
+    line = details_line(company_html("interview"), "Rated Intern")
+    assert "company difficulty: hard (your rating)" in line
+
+
+def test_interview_mode_shows_nothing_for_unlisted_company(company_html):
+    assert "company difficulty" not in details_line(company_html("interview"), "Backend Intern")
+
+
+def test_match_mode_shows_no_company_difficulty(company_html):
+    assert "company difficulty" not in company_html("match")
+
+
+def test_interview_disclaimer_mentions_company_difficulty(client):
+    html = client.post("/results", data=results_form(sort_by="interview")).get_data(as_text=True)
+    disclaimer = next(p for p in re.findall(r'<p class="muted">(.*?)</p>', html, re.S)
+                      if "Interview chance" in p)
+    assert "company difficulty" in disclaimer and "not a probability" in disclaimer
