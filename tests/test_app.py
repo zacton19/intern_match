@@ -371,3 +371,34 @@ def test_blank_or_tampered_degree_is_unknown(client, db_path, degree):
     html = client.post("/results", data=results_form(degree=degree)).get_data(as_text=True)
     assert "PhD Intern, Backend" in html
     assert "degree level not checked" in html
+
+
+# --- New-posting label ------------------------------------------------------
+# Synthetic postings with dates relative to the real clock, since the app uses "now".
+
+from datetime import datetime, timedelta, timezone  # noqa: E402
+
+
+def posted(days_ago):
+    return (datetime.now(timezone.utc) - timedelta(days=days_ago)).isoformat()
+
+
+NEW_POSTING = dict(make_job("greenhouse:acme:4", "Brand New Intern", "Python and SQL APIs."),
+                   posted_at=posted(1))
+OLD_POSTING = dict(make_job("lever:acme:5", "Long Open Intern", "Python and SQL APIs.",
+                            source="lever"), posted_at=posted(30))
+
+
+def details_line(html, title):
+    """The grey details line of the result row whose title is `title`."""
+    row = next(li for li in re.findall(r"<li>(.*?)</li>", html, re.S) if title in li)
+    return " ".join(re.search(r'<p class="details">(.*?)</p>', row, re.S).group(1).split())
+
+
+@pytest.mark.parametrize("sort_by", ["match", "interview"])
+def test_new_posting_label_only_on_new_jobs(client, db_path, sort_by):
+    insert_jobs(db_path, [NEW_POSTING, OLD_POSTING])
+    html = client.post("/results", data=results_form(sort_by=sort_by)).get_data(as_text=True)
+    assert "· new posting" in details_line(html, "Brand New Intern")
+    assert "new posting" not in details_line(html, "Long Open Intern")
+    assert "new posting" not in details_line(html, "Backend Intern")  # posted_at unknown

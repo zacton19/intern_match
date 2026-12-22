@@ -3,7 +3,7 @@
 {% if matches %}
 <h2>Your top {{ matches | length }} internship{{ "" if matches | length == 1 else "s" }}</h2>
 {% if sort_by == "interview" %}
-<p class="muted">Interview chance is an estimate from posting signals (degree, grad year, required skills, posting age, openings), not a probability.</p>
+<p class="muted">Interview chance is an estimate from posting signals (degree, grad year, required skills, posting age, openings, a boost for postings under {{ new_days }} days old), not a probability.</p>
 {% endif %}
 <ol class="results">
   {% for m in matches %}
@@ -35,6 +35,7 @@
       {% else %}
       · Missing: {{ m.missing_skills | join(", ") or "none" }}
       {% endif %}
+      {% if m.is_new %} · new posting{% endif %}
       {% for label in m.labels %} · {{ label }}{% endfor %}
     </p>
   </li>

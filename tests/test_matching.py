@@ -27,7 +27,7 @@ CONFIG = {
                   "freshness": 0.15, "openings": 0.10, "degree_preferred_penalty": 0.6,
                   "grad_unstated": 0.85, "fresh_days": 14, "stale_days": 90,
                   "stale_floor": 0.7, "freshness_unknown": 0.85, "openings_single": 0.9,
-                  "openings_full": 4},
+                  "openings_full": 4, "new_posting_days": 3, "new_posting_boost": 1.10},
 }
 
 
@@ -640,7 +640,9 @@ def interview_rank(conn, skills, **kwargs):
 
 def test_interview_index_is_score_times_accessibility(fake_model, conn, skills):
     for result in interview_rank(conn, skills, sort_by="interview"):
-        assert result["interview_index"] == round(result["score"] * result["accessibility"])
+        boost = INTERVIEW["new_posting_boost"] if result["is_new"] else 1.0
+        expected = min(100, round(result["score"] * result["accessibility"] * boost))
+        assert result["interview_index"] == expected
 
 
 def test_interview_sort_is_by_index(fake_model, conn, skills):
@@ -648,17 +650,24 @@ def test_interview_sort_is_by_index(fake_model, conn, skills):
     assert indexes == sorted(indexes, reverse=True)
 
 
+# FRESH_JOB posted 7 days ago: still fully fresh (<= fresh_days) but too old for the
+# new-posting boost, so the next test checks accessibility on its own.
+UNBOOSTED_FRESH_JOB = dict(FRESH_JOB, posted_at=days_ago(7))
+
+
 def test_stale_job_missing_required_skill_drops_below_fresh_job(fake_model, conn, skills):
-    by_match = interview_rank(conn, skills, sort_by="match")
+    insert_jobs(conn, [STALE_JOB, UNBOOSTED_FRESH_JOB, UNRELATED_JOB, *FILLER_JOBS])
+    by_match = matching.rank(RESUME, {}, conn, CONFIG, skills, sort_by="match", now=NOW)
     stale = next(r for r in by_match if r["job"]["id"] == STALE_JOB["id"])
-    fresh = next(r for r in by_match if r["job"]["id"] == FRESH_JOB["id"])
+    fresh = next(r for r in by_match if r["job"]["id"] == UNBOOSTED_FRESH_JOB["id"])
+    assert not stale["is_new"] and not fresh["is_new"]  # no boost on either side
     assert stale["score"] > fresh["score"]  # the stale job is the better match...
     assert stale["missing_required"] == ["kubernetes"] and fresh["missing_required"] == []
     assert stale["interview_index"] < fresh["interview_index"]  # ...but the worse bet
 
     by_interview = matching.rank(RESUME, {}, conn, CONFIG, skills, sort_by="interview", now=NOW)
     ids = [r["job"]["id"] for r in by_interview]
-    assert ids.index(FRESH_JOB["id"]) < ids.index(STALE_JOB["id"])
+    assert ids.index(UNBOOSTED_FRESH_JOB["id"]) < ids.index(STALE_JOB["id"])
 
 
 def test_match_sort_unchanged_by_interview_index(fake_model, conn, skills):
@@ -680,3 +689,114 @@ def test_rank_excludes_phd_job_for_bachelors(fake_model, conn, skills):
     ids = [r["job"]["id"] for r in matching.rank(resume, {}, conn, CONFIG, skills,
                                                  sort_by="interview", now=NOW)]
     assert ids == [MATCHING_JOB["id"]]
+
+
+# --- New-posting boost ------------------------------------------------------
+# Synthetic postings, written for these tests. `now` is always passed in.
+
+from matching import is_new_posting, posting_age_days  # noqa: E402
+
+BOOST = INTERVIEW["new_posting_boost"]
+
+
+def test_posting_age_days_known_age():
+    assert posting_age_days(days_ago(5), NOW) == pytest.approx(5.0)
+    assert posting_age_days((NOW - timedelta(hours=36)).isoformat(), NOW) == pytest.approx(1.5)
+
+
+@pytest.mark.parametrize("posted_at", [None, "", "last Tuesday", "2026-13-45"])
+def test_posting_age_days_unknown_is_none(posted_at):
+    assert posting_age_days(posted_at, NOW) is None
+
+
+@pytest.mark.parametrize("posted_at, expected", [
+    ("2026-12-20T00:00:00Z", 2.0),         # UTC "Z" suffix
+    ("2026-12-20T00:00:00+06:00", 2.25),   # 2026-12-19T18:00 UTC
+    ("2026-12-20T00:00:00-06:00", 1.75),   # 2026-12-20T06:00 UTC
+    ("2026-12-20T00:00:00", 2.0),          # no offset is read as UTC
+])
+def test_posting_age_days_reads_timezones(posted_at, expected):
+    assert posting_age_days(posted_at, NOW) == pytest.approx(expected)
+
+
+@pytest.mark.parametrize("days, expected", [(0, True), (2.9, True), (3.0, False),
+                                            (10, False), (-1, True)])  # -1: future date
+def test_is_new_posting_by_age(days, expected):
+    assert is_new_posting(days_ago(days), INTERVIEW, NOW) is expected
+
+
+@pytest.mark.parametrize("posted_at", [None, "", "last Tuesday"])
+def test_is_new_posting_unknown_date_is_not_new(posted_at):
+    assert is_new_posting(posted_at, INTERVIEW, NOW) is False
+
+
+# Two near-identical backend postings. OLD_JOB is the slightly better match but 10 days
+# old; NEW_JOB went up yesterday.
+OLD_JOB = dict(make_job(
+    job_id="greenhouse:acme:31", title="Backend Software Engineering Intern",
+    description="Build REST APIs in Python. Store data in PostgreSQL. Deploy with Docker."),
+    posted_at=days_ago(10))
+NEW_JOB = dict(make_job(
+    job_id="greenhouse:acme:32", title="Backend Engineering Intern",
+    description="Build REST APIs in Python. Store data in PostgreSQL. Deploy with Docker. "
+                "Write unit tests."), posted_at=days_ago(1))
+
+
+def boost_rank(conn, skills, config=CONFIG, **kwargs):
+    insert_jobs(conn, [OLD_JOB, NEW_JOB, UNRELATED_JOB, *FILLER_JOBS])
+    results = matching.rank(RESUME, {}, conn, config, skills, now=NOW, **kwargs)
+    return results, {r["job"]["id"]: r for r in results}
+
+
+def test_new_posting_index_is_boosted(fake_model, conn, skills):
+    _, by_id = boost_rank(conn, skills, sort_by="interview")
+    new = by_id[NEW_JOB["id"]]
+    assert new["is_new"] is True
+    assert new["interview_index"] == min(100, round(new["score"] * new["accessibility"] * BOOST))
+    assert new["interview_index"] > round(new["score"] * new["accessibility"])
+
+
+def test_old_posting_index_is_not_boosted(fake_model, conn, skills):
+    _, by_id = boost_rank(conn, skills, sort_by="interview")
+    old = by_id[OLD_JOB["id"]]
+    assert old["is_new"] is False
+    assert old["interview_index"] == round(old["score"] * old["accessibility"])
+
+
+def test_boost_can_flip_order_of_near_jobs(fake_model, conn, skills):
+    results, by_id = boost_rank(conn, skills, sort_by="interview")
+    old, new = by_id[OLD_JOB["id"]], by_id[NEW_JOB["id"]]
+    assert old["score"] > new["score"]  # the old posting is the better match...
+    # ...and would win on accessibility alone...
+    assert round(new["score"] * new["accessibility"]) < old["interview_index"]
+    # ...but the boost lifts the new posting above it.
+    assert new["interview_index"] > old["interview_index"]
+    ids = [r["job"]["id"] for r in results]
+    assert ids.index(NEW_JOB["id"]) < ids.index(OLD_JOB["id"])
+
+
+def test_boosted_index_is_capped_at_100(fake_model, conn, skills):
+    big_boost = dict(CONFIG, interview=dict(INTERVIEW, new_posting_boost=5.0))
+    _, by_id = boost_rank(conn, skills, config=big_boost, sort_by="interview")
+    new = by_id[NEW_JOB["id"]]
+    assert new["score"] * new["accessibility"] * 5.0 > 100  # would overflow without the cap
+    assert new["interview_index"] == 100
+
+
+def test_boost_does_not_change_match_score(fake_model, conn, skills):
+    _, boosted = boost_rank(conn, skills, sort_by="interview")
+    no_boost = dict(CONFIG, interview=dict(INTERVIEW, new_posting_boost=1.0))
+    unboosted = {r["job"]["id"]: r for r in matching.rank(RESUME, {}, conn, no_boost, skills,
+                                                          now=NOW, sort_by="interview")}
+    for job_id in boosted:
+        assert boosted[job_id]["score"] == unboosted[job_id]["score"]
+    new_id = NEW_JOB["id"]
+    assert boosted[new_id]["interview_index"] > unboosted[new_id]["interview_index"]
+
+
+def test_match_sort_ignores_boost(fake_model, conn, skills):
+    results, _ = boost_rank(conn, skills, sort_by="match")
+    scores = [r["score"] for r in results]
+    assert scores == sorted(scores, reverse=True)
+    ids = [r["job"]["id"] for r in results]
+    assert ids.index(OLD_JOB["id"]) < ids.index(NEW_JOB["id"])  # better match stays first

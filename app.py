@@ -119,7 +119,8 @@ def results():
         matches = matching.rank(resume, prefs, conn, CONFIG, SKILLS, top_n=20, sort_by=sort_by)
     finally:
         conn.close()
-    return render_template("results.html", matches=matches, sort_by=sort_by)
+    new_days = CONFIG["interview"]["new_posting_days"]
+    return render_template("results.html", matches=matches, sort_by=sort_by, new_days=new_days)
 
 
 if __name__ == "__main__":

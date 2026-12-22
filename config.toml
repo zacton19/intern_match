@@ -45,7 +45,8 @@ bm25_full = 0.15
 cosine_low = 0.20
 cosine_high = 0.70
 
-# Interview chance index = round(match score * accessibility). Accessibility (0-1) is a
+# Interview chance index = min(100, round(match score * accessibility * new-posting boost)).
+# Accessibility (0-1) is a
 # weighted average of five signals read from the posting and the resume only (no company
 # rankings or outside data). It is an ESTIMATE FROM POSTING SIGNALS, NOT A PROBABILITY.
 # Every number below is a JUDGMENT CALL, not fitted to interview outcomes (we have none).
@@ -73,3 +74,8 @@ freshness_unknown = 0.85
 # openings_full or more -> 1.0, linear in between (more locations hints at more seats).
 openings_single = 0.9
 openings_full = 4
+# New-posting boost: a posting less than new_posting_days old has the smallest applicant
+# pool, so its index is multiplied by new_posting_boost (capped at 100). Both are judgment
+# calls. Applied to the interview chance index only; the match score is pure resume fit.
+new_posting_days = 3
+new_posting_boost = 1.10

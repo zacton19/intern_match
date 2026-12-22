@@ -11,8 +11,9 @@ Three parts:
    Each signal is mapped to 0-1 with FIXED anchors from config.toml [calibration], never
    rescaled per search, so a weak resume really does get low scores.
 3. accessibility turns posting signals (degree, grad year, required skills, posting age,
-   openings) into a 0-1 factor; interview_index = match score * accessibility. It is an
-   estimate from posting signals, not a probability.
+   openings) into a 0-1 factor; interview_index = match score * accessibility, times a
+   small boost for postings under 3 days old (capped at 100). It is an estimate from
+   posting signals, not a probability.
 rank() runs score_jobs over ALL open jobs first and filters afterwards, so a job's score
 never depends on the filter settings.
 """
@@ -409,7 +410,8 @@ def group_duplicates(results):
 
 
 # --- Interview chance index -------------------------------------------------
-# interview_index = round(match score * accessibility). Accessibility (0-1) asks "if this
+# interview_index = min(100, round(match score * accessibility * boost)), where boost is
+# new_posting_boost for a posting under new_posting_days old, else 1. Accessibility (0-1) asks "if this
 # job fits you, is anything in the posting likely to stop you getting an interview?",
 # using only the posting and the resume. It is an estimate, not a probability: we have no
 # interview outcomes to fit it to, so the weights in config.toml [interview] are judgment calls.
@@ -460,21 +462,35 @@ def required_skills_signal(job, resume_skills, skills):
     return (1 - len(missing) / len(required) if required else 1.0), missing
 
 
-def freshness_signal(posted_at, config, now):
-    """1.0 for a new posting, falling linearly to stale_floor as it ages."""
+def posting_age_days(posted_at, now):
+    """Days since the posting went up, or None if the date is missing or unreadable."""
     try:
         posted = datetime.fromisoformat(posted_at)
-    except (TypeError, ValueError):  # missing or unreadable date
-        return config["freshness_unknown"]
+    except (TypeError, ValueError):
+        return None
     if posted.tzinfo is None:
         posted = posted.replace(tzinfo=timezone.utc)
-    age_days = (now - posted).total_seconds() / 86400
+    return (now - posted).total_seconds() / 86400
+
+
+def freshness_signal(posted_at, config, now):
+    """1.0 for a new posting, falling linearly to stale_floor as it ages."""
+    age_days = posting_age_days(posted_at, now)
+    if age_days is None:
+        return config["freshness_unknown"]
     fresh, stale, floor = config["fresh_days"], config["stale_days"], config["stale_floor"]
     if age_days <= fresh:
         return 1.0
     if age_days >= stale:
         return floor
     return 1.0 - (1.0 - floor) * (age_days - fresh) / (stale - fresh)
+
+
+def is_new_posting(posted_at, config, now):
+    """True when the posting is less than new_posting_days old. An unknown date is not
+    new; a date in the future (clock differences) counts as age 0, so it is new."""
+    age_days = posting_age_days(posted_at, now)
+    return age_days is not None and age_days < config["new_posting_days"]
 
 
 def openings_signal(openings, config):
@@ -521,10 +537,14 @@ def rank(resume, prefs, conn, config, skills, top_n=20, method="combined", sort_
     labels = {job["id"]: job_labels for job, job_labels in filter_jobs(jobs, resume, prefs)}
     kept = [{**r, "labels": labels[r["job"]["id"]]} for r in results if r["job"]["id"] in labels]
     grouped = group_duplicates(sort_results(kept, method))
+    settings = config["interview"]
+    now = now or datetime.now(timezone.utc)
     for result in grouped:
         access, missing_required = accessibility(result, resume, config, skills, now)
+        result["is_new"] = is_new_posting(result["job"]["posted_at"], settings, now)
+        boost = settings["new_posting_boost"] if result["is_new"] else 1.0
         result["accessibility"] = access
-        result["interview_index"] = round(result["score"] * access)
+        result["interview_index"] = min(100, round(result["score"] * access * boost))
         result["missing_required"] = missing_required
     if sort_by == "interview":
         # sorted() is stable, so equal indexes stay in best-match order.
